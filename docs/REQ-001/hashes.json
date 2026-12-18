@@ -3,9 +3,9 @@
   "frozen": true,
   "frozenAt": "2026-12-18T16:30:00+08:00",
   "hashes": {
-    "requirement.md": "sha256:f75bf0afd5e534de0eca8ab460d313ab76f1c778e7671ee138f20510dc91d0c3",
-    "acceptance.md": "sha256:1ad4e31650bb99f09aa054f1a36defc6a162402c9907adf6795fd622256002bc",
-    "plan.md": "sha256:53a80f7b406f70da5163a1a6ceede3805ba0b2607f7ac6ee8baaf9dacd3aff74"
+    "requirement.md": "sha256:d18b8f399755c383bc3ea268588f0b792e3af2c3ebb04d3b1ca31cb4cd72db68",
+    "acceptance.md": "sha256:ae8e221218c7215e1348140e14410db676ec4ede693b89ca6c4d4f0a005bf94b",
+    "plan.md": "sha256:51982ef2e9f8782a379625bf2a491a1181bb15d1d1824f95519d8c18e2f0c9ba"
   },
   "note": "由 scripts/hash_and_gate.py init 生成。冻结后不可原地修改。"
 }

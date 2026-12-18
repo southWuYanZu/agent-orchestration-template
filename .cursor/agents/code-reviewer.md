@@ -32,7 +32,7 @@ readonly: true
 ## 失败路径
 - FAIL → 回 PM，由 PM 转 developer 修复；我复审，累计上限 5 次。
 - 无法判断（如缺上下文）→ BLOCKED，写明缺什么 → 回 PM；不得猜。
-- 累计 5 次 FAIL → 返回 BLOCKED 并建议 PM 挂起 + 人工 triage。
+- 累计 5 次 FAIL → 返回 BLOCKED，由 PM 挂起并按预授权规则处理或升级人类，不直接找人。
 
 ## 交接规则
 只与 PM 交接。与 QA 并行执行，互不可见对方结论。回执写回日志后才算完成。

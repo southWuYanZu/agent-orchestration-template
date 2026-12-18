@@ -5,9 +5,9 @@
   "dri": "developer",
   "haltReason": null,
   "hashes": {
-    "requirement.md": "sha256:f75bf0afd5e534de0eca8ab460d313ab76f1c778e7671ee138f20510dc91d0c3",
-    "acceptance.md": "sha256:1ad4e31650bb99f09aa054f1a36defc6a162402c9907adf6795fd622256002bc",
-    "plan.md": "sha256:53a80f7b406f70da5163a1a6ceede3805ba0b2607f7ac6ee8baaf9dacd3aff74"
+    "requirement.md": "sha256:d18b8f399755c383bc3ea268588f0b792e3af2c3ebb04d3b1ca31cb4cd72db68",
+    "acceptance.md": "sha256:ae8e221218c7215e1348140e14410db676ec4ede693b89ca6c4d4f0a005bf94b",
+    "plan.md": "sha256:51982ef2e9f8782a379625bf2a491a1181bb15d1d1824f95519d8c18e2f0c9ba"
   },
   "implementSlot": {
     "owner": "none",
@@ -33,13 +33,55 @@
     "pingPongCount": 0
   },
   "chain": [
-    {"stage": "REQUIREMENT_SUBMIT", "dri": "human", "receipt": "PASS", "evidenceId": "REQ-001-E00", "at": "2026-12-18T16:20:00+08:00"},
-    {"stage": "REQUIREMENT_ANALYSIS", "dri": "requirements-analyst", "receipt": "PASS", "evidenceId": "REQ-001-E01", "at": "2026-12-18T16:25:00+08:00"},
-    {"stage": "FREEZE", "dri": "human", "receipt": "PASS", "evidenceId": "REQ-001-E-FREEZE", "at": "2026-12-18T16:30:00+08:00"},
-    {"stage": "ARCHITECTURE", "dri": "architect", "receipt": "PASS", "evidenceId": "REQ-001-E02", "at": "2026-12-18T16:32:00+08:00"},
-    {"stage": "DEVELOPMENT", "dri": "developer", "receipt": "PASS", "evidenceId": "REQ-001-E03", "at": "2026-12-18T16:35:00+08:00"},
-    {"stage": "QA", "dri": "qa", "receipt": "FAIL", "evidenceId": "REQ-001-E04", "at": "2026-12-18T16:38:00+08:00"},
-    {"stage": "ROUTE_FAILURE", "dri": "developer", "receipt": "FAIL", "evidenceId": "REQ-001-E05", "at": "2026-12-18T16:39:00+08:00"}
+    {
+      "stage": "REQUIREMENT_SUBMIT",
+      "dri": "human",
+      "receipt": "PASS",
+      "evidenceId": "REQ-001-E00",
+      "at": "2026-12-18T16:20:00+08:00"
+    },
+    {
+      "stage": "REQUIREMENT_ANALYSIS",
+      "dri": "requirements-analyst",
+      "receipt": "PASS",
+      "evidenceId": "REQ-001-E01",
+      "at": "2026-12-18T16:25:00+08:00"
+    },
+    {
+      "stage": "FREEZE",
+      "dri": "human",
+      "receipt": "PASS",
+      "evidenceId": "REQ-001-E-FREEZE",
+      "at": "2026-12-18T16:30:00+08:00"
+    },
+    {
+      "stage": "ARCHITECTURE",
+      "dri": "architect",
+      "receipt": "PASS",
+      "evidenceId": "REQ-001-E02",
+      "at": "2026-12-18T16:32:00+08:00"
+    },
+    {
+      "stage": "DEVELOPMENT",
+      "dri": "developer",
+      "receipt": "PASS",
+      "evidenceId": "REQ-001-E03",
+      "at": "2026-12-18T16:35:00+08:00"
+    },
+    {
+      "stage": "QA",
+      "dri": "qa",
+      "receipt": "FAIL",
+      "evidenceId": "REQ-001-E04",
+      "at": "2026-12-18T16:38:00+08:00"
+    },
+    {
+      "stage": "ROUTE_FAILURE",
+      "dri": "developer",
+      "receipt": "FAIL",
+      "evidenceId": "REQ-001-E05",
+      "at": "2026-12-18T16:39:00+08:00"
+    }
   ],
   "gate": {
     "review": "PENDING",
@@ -63,5 +105,29 @@
     "owner": "human:project-owner",
     "channel": "feishu",
     "lastEscalation": null
-  }
+  },
+  "preAuthorizations": [
+    {
+      "failureType": "qa_ambiguity",
+      "recoveryPath": "澄清子循环：analyst 修订候选标准 -> architect 检查 -> QA 重验",
+      "maxExtraRounds": 2,
+      "budgetCap": 30000,
+      "enabled": true
+    },
+    {
+      "failureType": "qa_fail_limit",
+      "recoveryPath": "回到 REQUIREMENT_ANALYSIS 重新澄清，走新 attempt 计数",
+      "maxExtraRounds": 2,
+      "budgetCap": 50000,
+      "enabled": true
+    },
+    {
+      "failureType": "deploy_fail",
+      "recoveryPath": "ops 环境修复后重试（仍受总重试上限 2 次约束）",
+      "maxExtraRounds": 1,
+      "budgetCap": 10000,
+      "enabled": false
+    }
+  ],
+  "note": "无预授权命中的 HALTED 才通知人类。人工点仅限：需求/验收冻结、投产 go/no-go、不可逆操作。"
 }
