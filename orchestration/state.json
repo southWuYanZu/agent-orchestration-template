@@ -1,13 +1,13 @@
 {
   "requestId": "REQ-001",
-  "stage": "FROZEN",
+  "stage": "DEVELOPMENT",
   "status": "ACTIVE",
-  "dri": "architect",
+  "dri": "developer",
   "haltReason": null,
   "hashes": {
-    "requirement": "sha256:f75bf0afd5e534de0eca8ab460d313ab76f1c778e7671ee138f20510dc91d0c3",
-    "acceptance": "sha256:1ad4e31650bb99f09aa054f1a36defc6a162402c9907adf6795fd622256002bc",
-    "plan": "sha256:53a80f7b406f70da5163a1a6ceede3805ba0b2607f7ac6ee8baaf9dacd3aff74"
+    "requirement.md": "sha256:f75bf0afd5e534de0eca8ab460d313ab76f1c778e7671ee138f20510dc91d0c3",
+    "acceptance.md": "sha256:1ad4e31650bb99f09aa054f1a36defc6a162402c9907adf6795fd622256002bc",
+    "plan.md": "sha256:53a80f7b406f70da5163a1a6ceede3805ba0b2607f7ac6ee8baaf9dacd3aff74"
   },
   "implementSlot": {
     "owner": "none",
@@ -16,51 +16,36 @@
   },
   "attempts": {
     "requirements": 1,
-    "architecture": 0,
-    "development": 0,
+    "architecture": 1,
+    "development": 1,
     "review": 0,
-    "qa": 0,
+    "qa": 1,
     "gate": 0,
     "deploy": 0
   },
   "failures": {
     "review": 0,
-    "qa": 0
+    "qa": 1
   },
   "loopGuard": {
-    "lastFailureSignature": null,
-    "repeatCount": 0,
+    "lastFailureSignature": "AC-04超时事件缺失+slot.py",
+    "repeatCount": 1,
     "pingPongCount": 0
   },
   "chain": [
-    {
-      "stage": "REQUIREMENT_SUBMIT",
-      "dri": "human",
-      "receipt": "PASS",
-      "evidenceId": "REQ-001-E00",
-      "at": "2026-12-18T16:20:00+08:00"
-    },
-    {
-      "stage": "REQUIREMENT_ANALYSIS",
-      "dri": "requirements-analyst",
-      "receipt": "PASS",
-      "evidenceId": "REQ-001-E01",
-      "at": "2026-12-18T16:25:00+08:00"
-    },
-    {
-      "stage": "FREEZE",
-      "dri": "human",
-      "receipt": "PASS",
-      "evidenceId": "REQ-001-E-FREEZE",
-      "at": "2026-12-18T16:30:00+08:00"
-    }
+    {"stage": "REQUIREMENT_SUBMIT", "dri": "human", "receipt": "PASS", "evidenceId": "REQ-001-E00", "at": "2026-12-18T16:20:00+08:00"},
+    {"stage": "REQUIREMENT_ANALYSIS", "dri": "requirements-analyst", "receipt": "PASS", "evidenceId": "REQ-001-E01", "at": "2026-12-18T16:25:00+08:00"},
+    {"stage": "FREEZE", "dri": "human", "receipt": "PASS", "evidenceId": "REQ-001-E-FREEZE", "at": "2026-12-18T16:30:00+08:00"},
+    {"stage": "ARCHITECTURE", "dri": "architect", "receipt": "PASS", "evidenceId": "REQ-001-E02", "at": "2026-12-18T16:32:00+08:00"},
+    {"stage": "DEVELOPMENT", "dri": "developer", "receipt": "PASS", "evidenceId": "REQ-001-E03", "at": "2026-12-18T16:35:00+08:00"},
+    {"stage": "QA", "dri": "qa", "receipt": "FAIL", "evidenceId": "REQ-001-E04", "at": "2026-12-18T16:38:00+08:00"},
+    {"stage": "ROUTE_FAILURE", "dri": "developer", "receipt": "FAIL", "evidenceId": "REQ-001-E05", "at": "2026-12-18T16:39:00+08:00"}
   ],
   "gate": {
-    "review": "FAIL",
-    "qa": "PASS",
-    "hashCheck": "PASS",
-    "commitCheck": "PASS",
-    "checkedAt": "2026-12-18T16:56:38+08:00"
+    "review": "PENDING",
+    "qa": "FAIL",
+    "hashCheck": "PENDING",
+    "commitCheck": "PENDING"
   },
   "approvals": {
     "requirement": "APPROVED",
@@ -72,7 +57,7 @@
     "tokenLimit": 200000,
     "tokensUsed": 0,
     "iterationLimit": 5,
-    "iterationsUsed": 0
+    "iterationsUsed": 2
   },
   "escalation": {
     "owner": "human:project-owner",

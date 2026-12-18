@@ -26,6 +26,28 @@
 | 群规总章程 | `责任链与重试规范.md` |
 | 管理员按钮 | Gatekeeper 脚本 + 飞书审批（示例里用命令行代替） |
 
+## 需求规范记忆怎么留存（重要）
+
+这是「第二次开发时知道前面做了什么、需求是什么、完成度是什么」的机制，**全部落盘在 git 仓库里，不依赖聊天记录或 AI 记忆**：
+
+| 记忆层 | 文件 | 记录什么 | 谁更新 |
+|---|---|---|---|
+| 需求总登记表 | `docs/registry.json` | 每个 requestId 的标题、目标、状态、完成度、产物路径、事件历史（只增不删） | PM 每阶段 |
+| 需求级档案 | `docs/<requestId>/` + `orchestration/logs/<requestId>.jsonl` | 需求/验收/方案原文、hash、每一步回执与证据 | PM + 各 DRI |
+| 阶段快照 | `docs/snapshots/<requestId>/<时间>.json` | 某时刻的完成度、阶段、DRI、回执链、预算消耗 | `progress.py snapshot` |
+| 项目长期记忆 | `docs/memory/project/PROJECT.md` | 从 0 到 1 做过什么、关键决策、用户偏好、未完成项 | 需求收尾时 PM 提炼 |
+| 经验层 | `docs/memory/experience/LESSONS.md` | 失败模式、防呆对策、阈值校准 | HALTED/收尾时回流 |
+
+**第二次开发时怎么看**：新会话贴一次 `PM启动词.md`，PM 会先读取 registry + 两层记忆 + 经验层，启动问候直接报告「所有需求的状态/完成度、项目做过什么、踩过哪些坑」。也可以自己随时跑：
+
+```powershell
+python scripts/progress.py list              # 所有需求：状态 + 完成度
+python scripts/progress.py show REQ-001      # 某需求完整摘要（目标、阶段、DRI、历史、证据）
+python scripts/progress.py snapshot REQ-001  # 生成一份当前快照存档
+```
+
+设计要点：聊天记录只用于会话回溯；**规范记忆必须文件化 + git 化**，这样任何新会话、新成员、新项目 clone 后都拿到同一份“前面做了什么”。
+
 ## 文件地图
 
 ```
@@ -39,18 +61,21 @@ agent-orchestration-demo/
 │   ├── gatekeeper.md
 │   └── ops.md
 ├── 责任链与重试规范.md         # 总章程：DRI矩阵/交接合同/重试回路/防死循环
-├── PM启动词.md                # v3：新需求接单 + BROKEN_CHAIN 自检 + 反循环
+├── PM启动词.md                # v3：新需求接单 + BROKEN_CHAIN 自检 + 反循环 + 记忆读写
 ├── 新需求发布模板.md           # 复制填空即发布
-├── docs/REQ-001/              # 示例需求（冻结）
-│   ├── requirement.md
-│   ├── acceptance.md
-│   ├── plan.md
-│   └── hashes.json
+├── docs/
+│   ├── registry.json          # 需求总登记表（状态/完成度/历史）
+│   ├── REQ-001/               # 示例需求（冻结文档 + hash）
+│   ├── snapshots/REQ-001/     # 阶段快照
+│   └── memory/
+│       ├── project/PROJECT.md      # 项目长期记忆
+│       └── experience/LESSONS.md   # 经验层
 ├── orchestration/
 │   ├── state.json             # 默认模板（REQ-001 使用）
 │   └── logs/REQ-001.jsonl     # 全链路回执日志
 ├── scripts/
 │   ├── draft_and_freeze.py    # init/check/gate，支持 -r <requestId>
+│   ├── progress.py            # 需求记忆汇总：list/show/snapshot/register
 │   └── hash_and_gate.py       # 旧版（写死 REQ-001），保留作参考
 └── worktrees/                 # 开发者隔离工作区占位
 ```

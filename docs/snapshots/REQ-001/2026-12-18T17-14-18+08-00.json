@@ -1,0 +1,100 @@
+{
+  "requestId": "REQ-001",
+  "generatedAt": "2026-12-18T17:14:18+08:00",
+  "goal": "",
+  "status": "ACTIVE",
+  "stage": "DEVELOPMENT",
+  "dri": "developer",
+  "haltReason": null,
+  "progress": "4/11",
+  "progressPercent": 36,
+  "failures": {
+    "review": 0,
+    "qa": 1
+  },
+  "budget": {
+    "tokenLimit": 200000,
+    "tokensUsed": 0,
+    "iterationLimit": 5,
+    "iterationsUsed": 2
+  },
+  "approvals": {
+    "requirement": "APPROVED",
+    "acceptance": "APPROVED",
+    "prod": "PENDING",
+    "irreversibleOps": "NONE"
+  },
+  "history": [
+    {
+      "at": "2026-12-18T16:20:00+08:00",
+      "stage": "REQUIREMENT_SUBMIT",
+      "dri": "human",
+      "result": "PASS",
+      "risk": "锁持有者异常退出可能导致死锁",
+      "evidenceId": "REQ-001-E00"
+    },
+    {
+      "at": "2026-12-18T16:25:00+08:00",
+      "stage": "REQUIREMENT_ANALYSIS",
+      "dri": "requirements-analyst",
+      "result": "PASS",
+      "risk": "超时释放阈值 30 分钟待确认",
+      "evidenceId": "REQ-001-E01"
+    },
+    {
+      "at": "2026-12-18T16:30:00+08:00",
+      "stage": "FREEZE",
+      "dri": "human",
+      "result": "PASS",
+      "risk": "无风险",
+      "evidenceId": "REQ-001-E-FREEZE"
+    },
+    {
+      "at": "2026-12-18T16:32:00+08:00",
+      "stage": "ARCHITECTURE",
+      "dri": "architect",
+      "result": "PASS",
+      "risk": "常规",
+      "evidenceId": "REQ-001-E02"
+    },
+    {
+      "at": "2026-12-18T16:35:00+08:00",
+      "stage": "DEVELOPMENT",
+      "dri": "developer",
+      "result": "PASS",
+      "risk": "无风险",
+      "evidenceId": "REQ-001-E03"
+    },
+    {
+      "at": "2026-12-18T16:38:00+08:00",
+      "stage": "QA",
+      "dri": "qa",
+      "result": "FAIL",
+      "risk": "AC-04 失败",
+      "evidenceId": "REQ-001-E04"
+    },
+    {
+      "at": "2026-12-18T16:39:00+08:00",
+      "stage": "ROUTE_FAILURE",
+      "dri": "developer",
+      "result": "FAIL",
+      "risk": "循环风险监控中",
+      "evidenceId": "REQ-001-E05"
+    }
+  ],
+  "lastEvent": {
+    "at": "2026-12-18T16:39:00+08:00",
+    "stage": "ROUTE_FAILURE",
+    "dri": "developer",
+    "result": "FAIL",
+    "risk": "循环风险监控中",
+    "evidenceId": "REQ-001-E05"
+  },
+  "artifacts": {
+    "requirement": "docs/REQ-001/requirement.md",
+    "acceptance": "docs/REQ-001/acceptance.md",
+    "plan": "docs/REQ-001/plan.md",
+    "state": "orchestration/state.json",
+    "log": "orchestration/logs/REQ-001.jsonl"
+  }
+}

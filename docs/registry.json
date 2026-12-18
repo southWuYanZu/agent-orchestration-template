@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-18T17:15:00+08:00",
+  "description": "需求总登记表。每个 requestId 一行，记录目标、状态、完成度与证据路径。由 PM 在每个阶段结束时更新，不可删除历史行。progress 分制与 scripts/progress.py 一致（11 阶段）。",
+  "requests": [
+    {
+      "requestId": "REQ-001",
+      "title": "单实施槽 + 数据库锁",
+      "goal": "保证同一时刻只有一个需求处于实施中，避免多 Agent 同时改同一仓库互相覆盖",
+      "status": "ACTIVE",
+      "stage": "DEVELOPMENT",
+      "dri": "developer",
+      "progress": "4/11",
+      "progressPercent": 36,
+      "createdAt": "2026-12-18T16:20:00+08:00",
+      "updatedAt": "2026-12-18T17:15:00+08:00",
+      "owner": "human:project-owner",
+      "note": "QA AC-04 失败，正在回 developer 修复（failure signature 重复 1 次，上限 2）",
+      "artifacts": {
+        "requirement": "docs/REQ-001/requirement.md",
+        "acceptance": "docs/REQ-001/acceptance.md",
+        "plan": "docs/REQ-001/plan.md",
+        "state": "orchestration/state.json",
+        "log": "orchestration/logs/REQ-001.jsonl",
+        "snapshots": "docs/snapshots/REQ-001/"
+      },
+      "history": [
+        {
+          "at": "2026-12-18T16:20:00+08:00",
+          "event": "需求提交",
+          "by": "human"
+        },
+        {
+          "at": "2026-12-18T16:25:00+08:00",
+          "event": "需求分析完成",
+          "by": "requirements-analyst"
+        },
+        {
+          "at": "2026-12-18T16:30:00+08:00",
+          "event": "三重冻结（需求/验收/方案）",
+          "by": "human"
+        },
+        {
+          "at": "2026-12-18T16:32:00+08:00",
+          "event": "架构方案冻结",
+          "by": "architect"
+        },
+        {
+          "at": "2026-12-18T16:35:00+08:00",
+          "event": "开发自测 PASS",
+          "by": "developer"
+        },
+        {
+          "at": "2026-12-18T16:38:00+08:00",
+          "event": "QA FAIL（AC-04 超时事件缺失）",
+          "by": "qa"
+        },
+        {
+          "at": "2026-12-18T16:39:00+08:00",
+          "event": "路由回 developer 修复，循环计数 1",
+          "by": "pm"
+        }
+      ]
+    }
+  ]
+}
