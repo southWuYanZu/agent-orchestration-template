@@ -1,0 +1,11 @@
+{
+  "requestId": "REQ-001",
+  "frozen": true,
+  "frozenAt": "2026-12-18T16:30:00+08:00",
+  "hashes": {
+    "requirement.md": "sha256:f75bf0afd5e534de0eca8ab460d313ab76f1c778e7671ee138f20510dc91d0c3",
+    "acceptance.md": "sha256:1ad4e31650bb99f09aa054f1a36defc6a162402c9907adf6795fd622256002bc",
+    "plan.md": "sha256:53a80f7b406f70da5163a1a6ceede3805ba0b2607f7ac6ee8baaf9dacd3aff74"
+  },
+  "note": "由 scripts/hash_and_gate.py init 生成。冻结后不可原地修改。"
+}
