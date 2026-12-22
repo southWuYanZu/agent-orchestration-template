@@ -6,6 +6,12 @@ All commands take --request / -r (default: REQ-001).
 Usage:
   python scripts/draft_and_freeze.py init   -r REQ-002
       Copy acceptance.candidate.md -> acceptance.md, then freeze hashes.
+  python scripts/draft_and_freeze.py freeze-inputs -r REQ-002
+      Freeze requirement.md and acceptance.md after human confirmation.
+  python scripts/draft_and_freeze.py check-inputs -r REQ-002
+      Verify the frozen input documents.
+  python scripts/draft_and_freeze.py freeze-plan -r REQ-002
+      Freeze requirement.md, acceptance.md and plan.md.
   python scripts/draft_and_freeze.py check  -r REQ-002
       Verify frozen documents have not been modified.
   python scripts/draft_and_freeze.py gate   -r REQ-002 \
@@ -26,6 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 ORCH = ROOT / "orchestration"
 FILES = ("requirement.md", "acceptance.md", "plan.md")
+INPUT_FILES = ("requirement.md", "acceptance.md")
 CONVENTIONAL = re.compile(r"^(feat|fix|docs|refactor|test|chore|perf|build|ci|revert)(\(.+\))?!?: .+")
 TZ = timezone(timedelta(hours=8))
 
@@ -119,13 +126,102 @@ def cmd_init(args) -> int:
     return 0
 
 
+def cmd_freeze_inputs(args) -> int:
+    d = req_dir(args.request)
+    missing = [name for name in INPUT_FILES if not (d / name).exists()]
+    if missing:
+        print("[FREEZE-INPUTS] FAIL missing:", ", ".join(missing))
+        return 1
+    hashes = {name: sha256(d / name) for name in INPUT_FILES}
+    save_json(d / "hashes.inputs.json", {
+        "requestId": args.request,
+        "frozen": True,
+        "frozenAt": now(),
+        "hashes": hashes,
+    })
+    sp = ensure_state(args.request)
+    state = load_json(sp)
+    state.update({
+        "stage": "INPUTS_FROZEN",
+        "hashes": {**state.get("hashes", {}), **hashes},
+        "approvals": {**state.get("approvals", {}), "requirement": "APPROVED", "acceptance": "APPROVED"},
+    })
+    save_json(sp, state)
+    print(f"[FREEZE-INPUTS] {args.request} frozen at {now()}")
+    for name, digest in hashes.items():
+        print(f"  {name}: {digest}")
+    return 0
+
+
+def verify_input_hashes(request_id: str):
+    d = req_dir(request_id)
+    hash_file = d / "hashes.inputs.json"
+    if not hash_file.exists():
+        return [f"hashes.inputs.json missing for {request_id}"]
+    frozen = load_json(hash_file).get("hashes", {})
+    sp = state_path(request_id)
+    if not sp.exists():
+        return [f"state missing for {request_id}"]
+    state_hashes = load_json(sp).get("hashes", {})
+    errors = []
+    for name in INPUT_FILES:
+        if not (d / name).exists():
+            errors.append(f"{name} missing")
+            continue
+        actual = sha256(d / name)
+        ok = actual == frozen.get(name) == state_hashes.get(name)
+        print(f"[CHECK-INPUTS] {request_id}/{name}: {'OK' if ok else 'MISMATCH'}  {actual}")
+        if not ok:
+            errors.append(f"{name} hash mismatch")
+    return errors
+
+
+def cmd_check_inputs(args) -> int:
+    errors = verify_input_hashes(args.request)
+    if errors:
+        print("[CHECK-INPUTS] FAIL:", "; ".join(errors))
+        return 1
+    print(f"[CHECK-INPUTS] {args.request}: PASS")
+    return 0
+
+
+def cmd_freeze_plan(args) -> int:
+    d = req_dir(args.request)
+    missing = [name for name in FILES if not (d / name).exists()]
+    if missing:
+        print("[FREEZE-PLAN] FAIL missing:", ", ".join(missing))
+        return 1
+    input_errors = verify_input_hashes(args.request)
+    if input_errors:
+        print("[FREEZE-PLAN] FAIL inputs:", "; ".join(input_errors))
+        return 1
+    hashes = {name: sha256(d / name) for name in FILES}
+    save_json(d / "hashes.json", {
+        "requestId": args.request,
+        "frozen": True,
+        "frozenAt": now(),
+        "hashes": hashes,
+    })
+    sp = ensure_state(args.request)
+    state = load_json(sp)
+    state.update({"stage": "FROZEN", "hashes": hashes})
+    save_json(sp, state)
+    print(f"[FREEZE-PLAN] {args.request} frozen at {now()}")
+    for name, digest in hashes.items():
+        print(f"  {name}: {digest}")
+    return 0
+
+
 def verify_hashes(request_id: str):
     d = req_dir(request_id)
     hash_file = d / "hashes.json"
     if not hash_file.exists():
         return None, None, [f"hashes.json missing for {request_id}"]
     frozen = load_json(hash_file).get("hashes", {})
-    state_hashes = {k if k.endswith(".md") else k + ".md": v for k, v in load_json(state_path(request_id)).get("hashes", {}).items()}
+    sp = state_path(request_id)
+    if not sp.exists():
+        return frozen, {}, [f"state missing for {request_id}"]
+    state_hashes = {k if k.endswith(".md") else k + ".md": v for k, v in load_json(sp).get("hashes", {}).items()}
     errors = []
     for name in FILES:
         if not (d / name).exists():
@@ -151,6 +247,9 @@ def cmd_gate(args) -> int:
     d = req_dir(args.request)
     sp = state_path(args.request)
     frozen, state_hashes, hash_errors = verify_hashes(args.request)
+    if not sp.exists():
+        print(f"[GATE] {args.request} state missing")
+        return 1
     checks = {
         "review": args.review == "PASS",
         "qa": args.qa == "PASS",
@@ -186,6 +285,12 @@ def main() -> int:
 
     init = sub.add_parser("init", help="acceptance.candidate.md -> acceptance.md，冻结三份文档")
     add_request(init)
+    freeze_inputs = sub.add_parser("freeze-inputs", help="冻结 requirement.md 和 acceptance.md")
+    add_request(freeze_inputs)
+    check_inputs = sub.add_parser("check-inputs", help="校验输入文档 hash")
+    add_request(check_inputs)
+    freeze_plan = sub.add_parser("freeze-plan", help="校验输入后冻结三份文档")
+    add_request(freeze_plan)
     check = sub.add_parser("check", help="校验三份文档 hash")
     add_request(check)
     gate = sub.add_parser("gate", help="合并门禁判定")
@@ -194,7 +299,14 @@ def main() -> int:
     gate.add_argument("--qa", required=True, choices=["PASS", "FAIL", "BLOCKED"])
     gate.add_argument("--commit", required=True)
     args = parser.parse_args()
-    return {"init": cmd_init, "check": cmd_check, "gate": cmd_gate}[args.cmd](args)
+    return {
+        "init": cmd_init,
+        "freeze-inputs": cmd_freeze_inputs,
+        "check-inputs": cmd_check_inputs,
+        "freeze-plan": cmd_freeze_plan,
+        "check": cmd_check,
+        "gate": cmd_gate,
+    }[args.cmd](args)
 
 
 if __name__ == "__main__":
