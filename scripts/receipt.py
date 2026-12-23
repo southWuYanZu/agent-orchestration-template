@@ -199,7 +199,7 @@ def cmd_append(args) -> int:
     return 0
 
 
-def check_consistency(request_id: str) -> list:
+def check_consistency(request_id: str, ignore_derived: bool = False) -> list:
     errors = []
     d = df.req_dir(request_id)
     sp = df.state_path(request_id)
@@ -227,7 +227,7 @@ def check_consistency(request_id: str) -> list:
     found = next((r for r in reg if r.get("requestId") == request_id), None)
     if not found:
         errors.append(f"registry.json 缺少 {request_id}")
-    else:
+    elif not ignore_derived:
         if found.get("stage") != state.get("stage"):
             errors.append(f"registry.stage={found.get('stage')} != state.stage={state.get('stage')}")
         if found.get("status") != state.get("status"):
@@ -252,6 +252,20 @@ def check_consistency(request_id: str) -> list:
         errors.append("PROJECT.md 未指向 rules/preauthorizations.json 单一来源")
     if "maxExtraRounds" in project_text:
         errors.append("PROJECT.md 仍内嵌预授权明细，应统一由 rules/preauthorizations.json 维护")
+    c = _contract()
+    skills = c.get("skills", {})
+    for name, rel in skills.items():
+        spath = ROOT / rel
+        if not spath.exists():
+            errors.append(f"skill {name} 缺失: {rel}")
+            continue
+        text = spath.read_text(encoding="utf-8")
+        for marker in ("## 输入", "## 最小命令序列", "## 输出样例", "## 完成判据（Done when）"):
+            if marker not in text:
+                errors.append(f"skill {name} 缺少 {marker}")
+    for stage, key in c.get("stageSkills", {}).items():
+        if key not in skills:
+            errors.append(f"stage {stage} 指向未登记 skill: {key}")
     return errors
 
 

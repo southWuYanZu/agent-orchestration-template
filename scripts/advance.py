@@ -84,7 +84,7 @@ def derive_state(request_id: str, c: dict, previous: dict, new_entry: Optional[d
     # 死循环或超限 → 自动 HALTED
     limits = c.get("retryLimits", {})
     limit_hit = [k for k, v in failures.items() if v > limits.get(k, 5)]
-    if repeat >= 2 or limit_hit:
+    if repeat >= 1 or limit_hit:
         status = "HALTED"
         halt_reason = f"LOOP_GUARD:repeat={repeat},limits={limit_hit}" if limit_hit else "LOOP_GUARD:repeatSignature=2"
         dri = "human:project-owner"
@@ -98,7 +98,6 @@ def derive_state(request_id: str, c: dict, previous: dict, new_entry: Optional[d
             "at": e.get("ts"),
         }
         for e in entries
-        if e.get("evidenceId") != (new_entry or {}).get("evidenceId") or new_entry is not None
     ]
 
     state = dict(previous)
@@ -114,10 +113,11 @@ def derive_state(request_id: str, c: dict, previous: dict, new_entry: Optional[d
         "loopGuard": {"lastFailureSignature": prev_sig, "repeatCount": repeat, "pingPongCount": previous.get("loopGuard", {}).get("pingPongCount", 0)},
         "updatedAt": now(),
     })
-    # 仅当结论为 PASS 且非人工挂起时，推进到下一阶段
+    # 仅当收到新 PASS 回执且非人工挂起时，推进到下一阶段
     if new_entry and conclusion == "PASS" and status == "ACTIVE":
         idx = stage_index(stage, c)
         stages = c.get("stages", [])
+        # 下一个阶段是「完成该阶段后」的状态；从第 4 个真实回执之后视为下一阶段执行中
         if idx >= 0 and idx + 1 < len(stages):
             nxt = stages[idx + 1]
             state["stage"] = nxt
@@ -269,12 +269,22 @@ def cmd_sync(args) -> int:
     if not sp.exists():
         print(f"[SYNC] FAIL state missing: {sp.relative_to(ROOT)}")
         return 1
-    errors = rc.check_consistency(rid)
+    errors = rc.check_consistency(rid, ignore_derived=True)
     if errors:
         print("[SYNC] FAIL 一致性校验不通过:", "; ".join(errors))
         return 1
     previous = df.load_json(sp, {})
     state = derive_state(rid, c, previous, None)
+    entries = df.log_entries(rid)
+    if entries:
+        last_stage = c.get("stageAliases", {}).get(entries[-1].get("stage"), entries[-1].get("stage"))
+        # 最后一个真实阶段的 PASS 回执表示「该阶段已完成」，state 指向下一阶段
+        idx = stage_index(last_stage, c)
+        stages = c.get("stages", [])
+        next_stage = stages[idx + 1] if 0 <= idx < len(stages) - 1 and rc.normalize_receipt(entries[-1].get("receipt")).get("结论") == "PASS" else last_stage
+        if next_stage in stages:
+            state["stage"] = next_stage
+            state["dri"] = c.get("driByStage", {}).get(next_stage, state.get("dri"))
     # 仅同步由日志派生的字段，保留 state 中手工填写的 goal/approvals/budget 等
     keep = {"goal", "approvals", "approvalRecords", "budget", "escalation", "implementSlot", "hashes", "gate"}
     for k in keep:

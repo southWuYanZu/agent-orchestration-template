@@ -56,6 +56,15 @@ python3 scripts/receipt.py verify REQ-002
 
 外部模式缺配置/凭据时一律 `BLOCKED`（退出码 2），**绝不静默降级为本地**。角色输入白名单见 `rules/contract.json` 的 `inputAllowlist`，由 `scripts/advance.py input <requestId> --stage <stage>` 输出，PM 在调度子 Agent 时透传。
 
+## 回归测试
+
+在不污染真实数据的前提下运行脚本级回归：
+
+```bash
+python3 tests/test_scripts.py    # 冻结/审批凭证/回执/门禁/推进 主链路
+python3 tests/test_recovery.py   # 多需求并发、HALTED 防循环、跨会话从日志重建
+```
+
 ## 记忆与恢复
 
 - `docs/registry.json` 保存需求索引和项目记忆入口。

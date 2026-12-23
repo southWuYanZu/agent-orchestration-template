@@ -2,11 +2,31 @@
   "version": 1,
   "description": "多 Agent 编排的机器可读单一契约：阶段序列、DRI 矩阵、回执字段、重试上限与隔离边界。它是 rules/chain-and-retry.md 与 schemas/receipt.schema.json 的可执行投影；脚本只读本文件，角色卡只引用不复制。",
   "receiptSchema": "schemas/receipt.schema.json",
-  "receiptFields": ["结论", "修改文件", "测试结果", "风险", "下一步"],
-  "conclusions": ["PASS", "FAIL", "BLOCKED"],
+  "receiptFields": [
+    "结论",
+    "修改文件",
+    "测试结果",
+    "风险",
+    "下一步"
+  ],
+  "conclusions": [
+    "PASS",
+    "FAIL",
+    "BLOCKED"
+  ],
   "stages": [
-    "REQUIREMENT_SUBMIT", "REQUIREMENT_ANALYSIS", "FREEZE", "ARCHITECTURE",
-    "DEVELOPMENT", "REVIEW", "QA", "GATE", "DEPLOY", "HUMAN_APPROVAL", "PROD", "DONE"
+    "REQUIREMENT_SUBMIT",
+    "REQUIREMENT_ANALYSIS",
+    "FREEZE",
+    "ARCHITECTURE",
+    "DEVELOPMENT",
+    "REVIEW",
+    "QA",
+    "GATE",
+    "DEPLOY",
+    "HUMAN_APPROVAL",
+    "PROD",
+    "DONE"
   ],
   "stageAliases": {
     "REQUIREMENT_DRAFT": "REQUIREMENT_SUBMIT",
@@ -57,38 +77,170 @@
   ],
   "inputAllowlist": {
     "requirements-analyst": {
-      "read": ["AGENTS.md", "rules/contract.json", "templates/new-request.md", ".agents/skills/requirement-analysis/SKILL.md", "agents/requirements-analyst.md"],
-      "forbid": ["docs/*/plan.md", "worktrees/**", "orchestration/logs/*.jsonl"]
+      "read": [
+        "AGENTS.md",
+        "rules/contract.json",
+        "templates/new-request.md",
+        ".agents/skills/requirement-analysis/SKILL.md",
+        "agents/requirements-analyst.md"
+      ],
+      "forbid": [
+        "docs/*/plan.md",
+        "worktrees/**",
+        "orchestration/logs/*.jsonl"
+      ]
     },
     "architect": {
-      "read": ["AGENTS.md", "rules/contract.json", "rules/chain-and-retry.md", "docs/<requestId>/requirement.md", "docs/<requestId>/acceptance.md", "docs/memory/project/PROJECT.md", ".agents/skills/architecture-design/SKILL.md", "agents/architect.md"],
-      "forbid": ["worktrees/**", "orchestration/logs/*.jsonl"]
+      "read": [
+        "AGENTS.md",
+        "rules/contract.json",
+        "rules/chain-and-retry.md",
+        "docs/<requestId>/requirement.md",
+        "docs/<requestId>/acceptance.md",
+        "docs/memory/project/PROJECT.md",
+        ".agents/skills/architecture-design/SKILL.md",
+        "agents/architect.md"
+      ],
+      "forbid": [
+        "worktrees/**",
+        "orchestration/logs/*.jsonl"
+      ]
     },
     "developer": {
-      "read": ["AGENTS.md", "rules/contract.json", "docs/<requestId>/requirement.md", "docs/<requestId>/acceptance.md", "docs/<requestId>/plan.md", "worktrees/<requestId>/**", ".agents/skills/isolated-development/SKILL.md", "agents/developer.md"],
-      "forbid": ["orchestration/logs/*.jsonl"]
+      "read": [
+        "AGENTS.md",
+        "rules/contract.json",
+        "docs/<requestId>/requirement.md",
+        "docs/<requestId>/acceptance.md",
+        "docs/<requestId>/plan.md",
+        "worktrees/<requestId>/**",
+        ".agents/skills/isolated-development/SKILL.md",
+        "agents/developer.md"
+      ],
+      "forbid": [
+        "orchestration/logs/*.jsonl"
+      ]
     },
     "code-reviewer": {
-      "read": ["AGENTS.md", "rules/contract.json", "docs/<requestId>/plan.md", "worktrees/<requestId>/**", ".agents/skills/code-review/SKILL.md", "agents/code-reviewer.md"],
-      "forbid": ["orchestration/logs/*.jsonl", "docs/snapshots/**", "QA 结论或回执"]
+      "read": [
+        "AGENTS.md",
+        "rules/contract.json",
+        "docs/<requestId>/plan.md",
+        "worktrees/<requestId>/**",
+        ".agents/skills/code-review/SKILL.md",
+        "agents/code-reviewer.md"
+      ],
+      "forbid": [
+        "orchestration/logs/*.jsonl",
+        "docs/snapshots/**",
+        "QA 结论或回执"
+      ]
     },
     "qa": {
-      "read": ["AGENTS.md", "rules/contract.json", "docs/<requestId>/acceptance.md", ".agents/skills/test-case-design/SKILL.md", "agents/qa.md", "可运行目标（测试环境或 worktree 实例）"],
-      "forbid": ["实现源码", "diff", "worktrees/**", "docs/<requestId>/plan.md", "orchestration/logs/*.jsonl", "developer 或 reviewer 的推理"]
+      "read": [
+        "AGENTS.md",
+        "rules/contract.json",
+        "docs/<requestId>/acceptance.md",
+        ".agents/skills/test-case-design/SKILL.md",
+        "agents/qa.md",
+        "可运行目标（测试环境或 worktree 实例）"
+      ],
+      "forbid": [
+        "实现源码",
+        "diff",
+        "worktrees/**",
+        "docs/<requestId>/plan.md",
+        "orchestration/logs/*.jsonl",
+        "developer 或 reviewer 的推理"
+      ]
     },
     "gatekeeper": {
-      "read": ["AGENTS.md", "rules/contract.json", "docs/<requestId>/hashes.json", "orchestration/logs/<requestId>.jsonl", "orchestration/state.<requestId>.json", ".agents/skills/quality-gate/SKILL.md", "agents/gatekeeper.md"],
-      "forbid": ["修改任何文件"]
+      "read": [
+        "AGENTS.md",
+        "rules/contract.json",
+        "docs/<requestId>/hashes.json",
+        "orchestration/logs/<requestId>.jsonl",
+        "orchestration/state.<requestId>.json",
+        ".agents/skills/quality-gate/SKILL.md",
+        "agents/gatekeeper.md"
+      ],
+      "forbid": [
+        "修改任何文件"
+      ]
     },
     "ops": {
-      "read": ["AGENTS.md", "rules/contract.json", "rules/integrations.json", "docs/<requestId>/hashes.json", "orchestration/logs/<requestId>.jsonl", ".agents/skills/release-check/SKILL.md", "agents/ops.md"],
-      "forbid": ["修改代码", "绕过 Gatekeeper", "自行批准不可逆操作"]
+      "read": [
+        "AGENTS.md",
+        "rules/contract.json",
+        "rules/integrations.json",
+        "docs/<requestId>/hashes.json",
+        "orchestration/logs/<requestId>.jsonl",
+        ".agents/skills/release-check/SKILL.md",
+        "agents/ops.md"
+      ],
+      "forbid": [
+        "修改代码",
+        "绕过 Gatekeeper",
+        "自行批准不可逆操作"
+      ]
     }
   },
   "isolation": {
-    "qa": {"forbid": ["实现源码", "diff", "developer 或 reviewer 的推理"]},
-    "code-reviewer": {"forbid": ["QA 结论或回执", "修改任何文件"]},
-    "developer": {"forbid": ["修改冻结文档", "执行合并", "发布"]},
-    "pm": {"forbid": ["专业阶段 PASS 判定", "执行合并"]}
+    "qa": {
+      "forbid": [
+        "实现源码",
+        "diff",
+        "developer 或 reviewer 的推理"
+      ]
+    },
+    "code-reviewer": {
+      "forbid": [
+        "QA 结论或回执",
+        "修改任何文件"
+      ]
+    },
+    "developer": {
+      "forbid": [
+        "修改冻结文档",
+        "执行合并",
+        "发布"
+      ]
+    },
+    "pm": {
+      "forbid": [
+        "专业阶段 PASS 判定",
+        "执行合并"
+      ]
+    }
+  },
+  "skills": {
+    "requirement-analysis": ".agents/skills/requirement-analysis/SKILL.md",
+    "requirement-freeze": ".agents/skills/requirement-freeze/SKILL.md",
+    "architecture-design": ".agents/skills/architecture-design/SKILL.md",
+    "isolated-development": ".agents/skills/isolated-development/SKILL.md",
+    "code-review": ".agents/skills/code-review/SKILL.md",
+    "test-case-design": ".agents/skills/test-case-design/SKILL.md",
+    "quality-gate": ".agents/skills/quality-gate/SKILL.md",
+    "release-check": ".agents/skills/release-check/SKILL.md"
+  },
+  "roleSkills": {
+    "requirements-analyst": "requirement-analysis",
+    "architect": "architecture-design",
+    "developer": "isolated-development",
+    "code-reviewer": "code-review",
+    "qa": "test-case-design",
+    "gatekeeper": "quality-gate",
+    "ops": "release-check"
+  },
+  "stageSkills": {
+    "REQUIREMENT_ANALYSIS": "requirement-analysis",
+    "FREEZE": "requirement-freeze",
+    "ARCHITECTURE": "architecture-design",
+    "DEVELOPMENT": "isolated-development",
+    "REVIEW": "code-review",
+    "QA": "test-case-design",
+    "GATE": "quality-gate",
+    "DEPLOY": "release-check",
+    "PROD": "release-check"
   }
 }
