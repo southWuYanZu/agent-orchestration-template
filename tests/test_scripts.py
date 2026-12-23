@@ -15,8 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
 
 
-def run(cmd, expect_ok=True):
-    p = subprocess.run([sys.executable] + cmd, cwd=ROOT, capture_output=True, text=True)
+def run(cmd, expect_ok=True, cwd=None):
+    p = subprocess.run([sys.executable] + cmd, cwd=cwd or ROOT, capture_output=True, text=True)
     if expect_ok and p.returncode != 0:
         raise AssertionError(f"{' '.join(cmd)} -> {p.returncode}\n{p.stdout}\n{p.stderr}")
     if not expect_ok and p.returncode == 0:
@@ -140,6 +140,27 @@ def main():
         assert json.loads(run([str(SCRIPTS / "integrations.py"), "slot", "heartbeat", rid]))["status"] == "PASS"
         assert json.loads(run([str(SCRIPTS / "integrations.py"), "slot", "release", rid]))["status"] == "PASS"
 
+        # G7: 自主开关 + 阶段交接包（需求方输出 → 开发方导入）
+        run([str(SCRIPTS / "switches.py"), "set", "--profile", "requirements"], cwd=ROOT)
+        assert "requirements" in run([str(SCRIPTS / "switches.py"), "show"], cwd=ROOT)
+        run([str(SCRIPTS / "switches.py"), "check", rid, "--stage", "DEVELOPMENT"], cwd=ROOT, expect_ok=False)
+        run([str(SCRIPTS / "advance.py"), "advance", rid, "--stage", "DEVELOPMENT", "--dri", "developer",
+             "--result", "PASS", "--files", "无", "--test", "x", "--risk", "无风险", "--next", "y",
+             "--evidence", f"{rid}-E-BLOCKED"], cwd=ROOT, expect_ok=False)
+        bundle = ROOT / "docs" / "snapshots" / "_test_bundle"
+        pkg = bundle / f"{rid}-requirements.json"
+        out = run([str(SCRIPTS / "switches.py"), "export", rid, "--out", str(pkg), "--bundle", str(bundle)], cwd=ROOT)
+        assert "profile=requirements" in out
+        assert (bundle / "docs" / rid / "acceptance.md").exists()
+        # 模拟下游空白工作区导入（复制三份冻结文档到 bundle 中）
+        shutil.copy2(ROOT / "docs" / rid / "plan.md", bundle / "docs" / rid / "plan.md")
+        shutil.rmtree(ROOT / "docs" / rid)
+        run([str(SCRIPTS / "switches.py"), "import", str(pkg), "--bundle", str(bundle), "--register"], cwd=ROOT)
+        run([str(SCRIPTS / "switches.py"), "verify-import", rid], cwd=ROOT)
+        run([str(SCRIPTS / "switches.py"), "set", "--profile", "development"], cwd=ROOT)
+        run([str(SCRIPTS / "switches.py"), "check", rid, "--stage", "DEVELOPMENT"], cwd=ROOT)
+        run([str(SCRIPTS / "receipt.py"), "verify", rid], cwd=ROOT)
+
         # P0-4: 新需求缺失 state 时不得误用 REQ-001 状态
         out = run([str(SCRIPTS / "progress.py"), "show", "REQ-999"], expect_ok=False)
         assert "不得借用其他需求" in out
@@ -155,6 +176,12 @@ def main():
                   ROOT / "orchestration" / "slot.json",
                   ROOT / "orchestration" / "logs" / f"{rid}.jsonl",
                   ROOT / "orchestration" / f"state.{rid}.json"]:
+            if p.is_dir():
+                shutil.rmtree(p, ignore_errors=True)
+            elif p.exists():
+                p.unlink()
+        run([str(SCRIPTS / "switches.py"), "set", "--profile", "full"], cwd=ROOT)
+        for p in [ROOT / "rules" / "switches.local.json", ROOT / "docs" / "snapshots" / "_test_bundle"]:
             if p.is_dir():
                 shutil.rmtree(p, ignore_errors=True)
             elif p.exists():

@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import draft_and_freeze as df  # noqa: E402
 import receipt as rc  # noqa: E402
 import integrations as ig  # noqa: E402
+import switches as sw  # noqa: E402
 
 ROOT = df.ROOT
 DOCS = df.DOCS
@@ -195,6 +196,10 @@ def cmd_advance(args) -> int:
     if stage not in c.get("stages", []):
         print(f"[ADVANCE] FAIL 未知阶段: {args.stage}")
         return 1
+    sw_ok, sw_msg = sw.check_stage(stage)
+    if not sw_ok:
+        print(f"[ADVANCE] BLOCKED 开关未启用: {sw_msg}；用 `python3 scripts/switches.py set --profile ...` 开启")
+        return 2
     expected = c.get("driByStage", {}).get(stage)
     if expected != args.dri:
         print(f"[ADVANCE] FAIL 阶段 {stage} 的 DRI 应为 {expected}, 收到 {args.dri}")

@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "description": "多 Agent 自主开关与交付边界配置。profile 决定本轮允许启用的角色与阶段，switches.local.json 可本地覆盖而不入库。脚本级强制：未启用的阶段会被 advance.py 拒绝。",
+  "profile": "full",
+  "localOverride": "rules/switches.local.json",
+  "profiles": {
+    "full": {
+      "description": "完整流水线：需求 → 架构 → 开发 → 双验 → 门禁 → 发布",
+      "enabledAgents": ["pm", "requirements-analyst", "architect", "developer", "code-reviewer", "qa", "gatekeeper", "ops"],
+      "stages": ["REQUIREMENT_SUBMIT", "REQUIREMENT_ANALYSIS", "FREEZE", "ARCHITECTURE", "DEVELOPMENT", "REVIEW", "QA", "GATE", "DEPLOY", "HUMAN_APPROVAL", "PROD", "DONE"],
+      "stopAfter": "DONE"
+    },
+    "requirements": {
+      "description": "只走需求与冻结：产出可交接的需求/验收/哈希包，关闭开发与验证角色",
+      "enabledAgents": ["pm", "requirements-analyst"],
+      "stages": ["REQUIREMENT_SUBMIT", "REQUIREMENT_ANALYSIS", "FREEZE"],
+      "stopAfter": "FREEZE"
+    },
+    "architecture": {
+      "description": "只走架构方案：产出 plan.md 交接包",
+      "enabledAgents": ["pm", "architect"],
+      "stages": ["ARCHITECTURE"],
+      "stopAfter": "ARCHITECTURE"
+    },
+    "development": {
+      "description": "接收冻结输入后走开发、双验与门禁",
+      "enabledAgents": ["pm", "developer", "code-reviewer", "qa", "gatekeeper"],
+      "stages": ["ARCHITECTURE", "DEVELOPMENT", "REVIEW", "QA", "GATE"],
+      "stopAfter": "GATE"
+    },
+    "delivery": {
+      "description": "只走部署与投产准备",
+      "enabledAgents": ["pm", "ops"],
+      "stages": ["DEPLOY", "HUMAN_APPROVAL", "PROD", "DONE"],
+      "stopAfter": "DONE"
+    }
+  }
+}

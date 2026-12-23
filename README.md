@@ -56,6 +56,32 @@ python3 scripts/receipt.py verify REQ-002
 
 外部模式缺配置/凭据时一律 `BLOCKED`（退出码 2），**绝不静默降级为本地**。角色输入白名单见 `rules/contract.json` 的 `inputAllowlist`，由 `scripts/advance.py input <requestId> --stage <stage>` 输出，PM 在调度子 Agent 时透传。
 
+## 多 Agent 开关与阶段交接
+
+`rules/switches.json` 定义 profile（默认 `full`），本地覆盖写入 `rules/switches.local.json`（不入库），由 `scripts/switches.py` 管理并在 `advance.py` / `freeze-plan` 中强制校验：
+
+```bash
+python3 scripts/switches.py show
+python3 scripts/switches.py set --profile requirements   # 只启用 pm + requirements-analyst，止于 FREEZE
+python3 scripts/switches.py check REQ-002 --stage DEVELOPMENT  # 未启用则 BLOCKED(2)
+python3 scripts/switches.py export REQ-002 --out handoff/REQ-002.json --bundle handoff/
+# 另一人/另一台机器接手：
+python3 scripts/switches.py import handoff/REQ-002.json --bundle handoff/ --register
+python3 scripts/switches.py verify-import REQ-002
+python3 scripts/switches.py set --profile development
+```
+
+交接包内含阶段产物、逐项哈希与原始终止回执，导入时逐项校验，防止口头交接丢失证据。
+
+## 新项目引入（一键 bootstrap）
+
+```bash
+python3 scripts/bootstrap.py /path/to/new-project --dry-run
+python3 scripts/bootstrap.py /path/to/new-project
+```
+
+只复制编排骨架（规则/契约/角色/技能/脚本/模板/测试），清理演示需求并初始化空白 registry，不碰目标项目业务代码。之后改 `docs/memory/project/PROJECT.md` 与 `rules/integrations.json`，把 `agents/pm.md` 贴进主会话即可启动。
+
 ## 回归测试
 
 在不污染真实数据的前提下运行脚本级回归：

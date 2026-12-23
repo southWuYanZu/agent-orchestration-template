@@ -28,12 +28,15 @@ def run(cmd, cwd=None, expect_ok=True):
 def sandbox():
     """复制仓库最小运行骨架到临时目录，避免污染真实数据。"""
     tmp = Path(tempfile.mkdtemp(prefix="orchestration-recovery-"))
-    for rel in ["scripts", "rules", "schemas", "templates", ".agents"]:
+    for rel in ["scripts", "rules", "schemas", "templates", ".agents", "agents"]:
+        for f in (ROOT / rel).glob("*.local.json"):
+            pass
         shutil.copytree(ROOT / rel, tmp / rel, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     for rel in ["docs", "orchestration"]:
         (tmp / rel).mkdir(parents=True)
     (tmp / "docs" / "registry.json").write_text(json.dumps({"version": 1, "requests": []}, ensure_ascii=False, indent=2), encoding="utf-8")
     (tmp / "orchestration" / "logs").mkdir()
+    (tmp / "orchestration" / "logs").mkdir(exist_ok=True)
     (tmp / "docs" / "memory" / "project").mkdir(parents=True)
     shutil.copy(ROOT / "docs" / "memory" / "project" / "PROJECT.md", tmp / "docs" / "memory" / "project" / "PROJECT.md")
     return tmp

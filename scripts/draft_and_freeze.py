@@ -339,6 +339,11 @@ def cmd_check_inputs(args) -> int:
 
 
 def cmd_freeze_plan(args) -> int:
+    import switches as sw
+    ok, msg = sw.check_stage("ARCHITECTURE")
+    if not ok:
+        print(f"[FREEZE-PLAN] BLOCKED 架构阶段开关未启用: {msg}")
+        return 2
     d = req_dir(args.request)
     approval = require_approval(args, "FREEZE-PLAN", "plan")
     missing = [name for name in FILES if not (d / name).exists()]
