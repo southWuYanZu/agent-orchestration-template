@@ -22,6 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import draft_and_freeze as df  # noqa: E402
 import receipt as rc  # noqa: E402
+import integrations as ig  # noqa: E402
 
 ROOT = df.ROOT
 DOCS = df.DOCS
@@ -241,6 +242,12 @@ def cmd_advance(args) -> int:
     if previous.get("status") == "HALTED":
         print("[ADVANCE] FAIL 状态为 HALTED，禁止自动推进；需命中预授权或人工解除")
         return 1
+    if stage == "DEVELOPMENT" and args.result == "PASS" and ig.cfg_section("slot").get("enforceOnDevelopment", False):
+        slot = ig.slot_run("acquire", rid)
+        if slot["status"] != "PASS":
+            print(f"[ADVANCE] BLOCKED 实施槽不可用: {slot.get('reason')}")
+            return 2
+        entry["slotEvidence"] = slot.get("slot", {})
 
     df.append_log(rid, entry)
     state = derive_state(rid, c, previous, entry)
@@ -295,7 +302,24 @@ def main() -> int:
     adv.add_argument("--why", help="FAIL/BLOCKED 的重试理由")
     syn = sub.add_parser("sync", help="按日志重新派生 state 与 registry")
     syn.add_argument("request")
+    inp = sub.add_parser("input", help="输出某阶段/角色的允许输入清单（调度隔离）")
+    inp.add_argument("request")
+    inp.add_argument("--stage", required=True)
+    inp.add_argument("--dri", help="角色名，默认由契约按阶段推导")
     args = parser.parse_args()
+    if args.cmd == "input":
+        c = contract()
+        st = c.get("stageAliases", {}).get(args.stage, args.stage)
+        dri = args.dri or c.get("driByStage", {}).get(st, "")
+        allow = c.get("inputAllowlist", {}).get(dri)
+        if not allow:
+            print(f"[INPUT] FAIL 契约未定义 {dri} 的输入白名单")
+            return 1
+        out = {"requestId": args.request, "stage": st, "dri": dri,
+               "read": [p.replace("<requestId>", args.request) for p in allow["read"]],
+               "forbid": allow["forbid"]}
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0
     return cmd_advance(args) if args.cmd == "advance" else cmd_sync(args)
 
 

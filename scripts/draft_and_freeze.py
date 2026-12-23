@@ -170,19 +170,27 @@ def ensure_state(request_id: str) -> Path:
     return target
 
 
-def require_approval(args, label: str) -> dict:
-    """人工确认点必须有审批人、决定与证据引用，否则拒绝冻结。"""
+def require_approval(args, label: str, kind: str = "inputs") -> dict:
+    """人工确认点必须有审批人、决定、证据引用与可验证凭证，否则拒绝冻结。"""
     approver = (getattr(args, "approver", None) or "").strip()
     evidence = (getattr(args, "approval_evidence", None) or "").strip()
+    token = (getattr(args, "approval_token", None) or "").strip()
     missing = []
     if not approver:
         missing.append("--approver")
     if not evidence:
         missing.append("--approval-evidence")
+    if not token:
+        missing.append("--approval-token")
     if missing:
         raise SystemExit(f"[{label}] FAIL 缺少人类确认凭证: {', '.join(missing)}；"
-                         "审批记录必须含审批人、时间与决定（APPROVED）")
-    return {"decision": "APPROVED", "approver": approver, "evidenceId": evidence, "at": now()}
+                         "审批记录必须含审批人、时间、决定（APPROVED）与签名 token")
+    import integrations
+    res = integrations.approval_run("verify", args.request, kind, approver, evidence, token)
+    if res["status"] != "PASS":
+        raise SystemExit(f"[{label}] FAIL 人工确认凭证无效: {res.get('errors') or res.get('reason')}")
+    return {"decision": "APPROVED", "approver": approver, "evidenceId": evidence,
+            "approvalToken": token, "at": now()}
 
 
 def record_approval(request_id: str, state: dict, kind: str, approval: dict,
@@ -216,6 +224,7 @@ def record_approval(request_id: str, state: dict, kind: str, approval: dict,
 def add_approval_args(p):
     p.add_argument("--approver", required=True, help="人类审批人标识，例如 human:project-owner")
     p.add_argument("--approval-evidence", required=True, help="人类确认的证据 ID（须唯一）")
+    p.add_argument("--approval-token", required=True, help="由 scripts/integrations.py approval issue 签发的凭证")
 
 
 def copy_candidate_if_needed(d: Path, request_id: str) -> bool:
@@ -233,7 +242,7 @@ def copy_candidate_if_needed(d: Path, request_id: str) -> bool:
 
 def cmd_init(args) -> int:
     d = req_dir(args.request)
-    approval = require_approval(args, "INIT")
+    approval = require_approval(args, "INIT", "plan")
     copy_candidate_if_needed(d, args.request)
     missing = [f for f in ("requirement.md", "acceptance.md", "plan.md") if not (d / f).exists()]
     if missing:
@@ -265,7 +274,7 @@ def cmd_init(args) -> int:
 
 def cmd_freeze_inputs(args) -> int:
     d = req_dir(args.request)
-    approval = require_approval(args, "FREEZE-INPUTS")
+    approval = require_approval(args, "FREEZE-INPUTS", "inputs")
     copied = copy_candidate_if_needed(d, args.request)
     missing = [name for name in INPUT_FILES if not (d / name).exists()]
     if missing:
@@ -331,7 +340,7 @@ def cmd_check_inputs(args) -> int:
 
 def cmd_freeze_plan(args) -> int:
     d = req_dir(args.request)
-    approval = require_approval(args, "FREEZE-PLAN")
+    approval = require_approval(args, "FREEZE-PLAN", "plan")
     missing = [name for name in FILES if not (d / name).exists()]
     if missing:
         print("[FREEZE-PLAN] FAIL missing:", ", ".join(missing))

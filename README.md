@@ -7,7 +7,7 @@
 - `AGENTS.md` 是仓库级入口，说明阅读顺序、阶段约束和常用命令。
 - `agents/` 保存角色合同。每个角色文件描述职责、输入、输出、禁止事项和交接要求。
 - `.agents/skills/` 保存可复用的阶段流程，例如需求分析、架构设计、隔离开发、代码评审、测试设计和质量门禁。
-- `rules/` 保存跨角色通用规则和机器可读契约：`rules/chain-and-retry.md`（总章程）、`rules/contract.json`（阶段/DRI/回执/重试/隔离的单一可执行来源）、`rules/preauthorizations.json`（预授权唯一来源）。
+- `rules/` 保存跨角色通用规则和机器可读契约：`rules/chain-and-retry.md`（总章程）、`rules/contract.json`（阶段/DRI/回执/重试/输入白名单/隔离的单一可执行来源）、`rules/preauthorizations.json`（预授权唯一来源）、`rules/integrations.json`（本地/外部系统开关）。
 - `templates/` 保存新需求模板。
 - `.cursor/agents/` 是兼容入口，指向根目录的角色合同。
 - `docs/` 保存需求档案、验收标准、执行计划、索引和项目记忆。
@@ -28,12 +28,13 @@
 
 ## 冻结与校验
 
-新需求推荐按以下顺序执行。
+新需求推荐按以下顺序执行（本地模式默认无需外部凭据；外部模式见 `rules/integrations.json`）。
 
 ```bash
-python3 scripts/draft_and_freeze.py freeze-inputs -r REQ-002 --approver "human:project-owner" --approval-evidence REQ-002-E-FREEZE
+python3 scripts/integrations.py approval issue REQ-002 inputs --approver "human:project-owner" --approval-evidence REQ-002-E-FREEZE
+python3 scripts/draft_and_freeze.py freeze-inputs -r REQ-002 --approver "human:project-owner" --approval-evidence REQ-002-E-FREEZE --approval-token "<上一步 token>"
 python3 scripts/draft_and_freeze.py check-inputs -r REQ-002
-python3 scripts/draft_and_freeze.py freeze-plan -r REQ-002 --approver "human:project-owner" --approval-evidence REQ-002-E-PLAN
+python3 scripts/draft_and_freeze.py freeze-plan -r REQ-002 --approver "human:project-owner" --approval-evidence REQ-002-E-PLAN --approval-token "<plan token>"
 python3 scripts/draft_and_freeze.py check -r REQ-002
 python3 scripts/draft_and_freeze.py gate -r REQ-002 --review PASS --qa PASS --commit "feat: ... REQ-002"
 python3 scripts/receipt.py verify REQ-002
@@ -42,6 +43,18 @@ python3 scripts/receipt.py verify REQ-002
 `freeze-inputs` 在缺少 `acceptance.md` 时从 `acceptance.candidate.md` 生成并冻结两份输入 hash，必须带 `--approver` 与 `--approval-evidence`（人工确认凭证）。`freeze-plan` 在输入哈希仍然一致时冻结执行计划，并生成最终哈希记录。`check` 校验档案和哈希。`gate` 从 `orchestration/logs/<id>.jsonl` 读取真实 reviewer/QA PASS 回执、校验审批与预算后才判定放行。`scripts/receipt.py` 提供五字段回执追加、反循环/重试上限校验和跨文件一致性自检；`scripts/advance.py` 把「回执校验 → 写日志 → 派生 state/chain → 同步 registry → 生成快照」合并为一个命令。
 
 脚本也保留 `init` 命令，用于兼容仓库中已有的早期需求档案。
+
+## 集成开关（G3/G4）
+
+`rules/integrations.json` 三组开关，默认全部 `local`，无需外部账号：
+
+| 组 | `local` | 配成外部模式 |
+|---|---|---|
+| `slot.mode` | `flock` + CAS 文件锁，`30` 分钟超时、TIMEOUT 日志；`enforceOnDevelopment: true` 时 `advance.py` 在开发阶段自动申请实施槽 | `sqlite`（内置 CAS 表）或 `postgres`（需 `ORCH_PG_DSN`）；`scripts/integrations.py slot acquire/heartbeat/release/sweep` |
+| `approval.mode` | HMAC 签名凭证，`approval issue` 签发、`freeze-*` 校验，拒绝自报或伪造 token | `feishu`：填 `FEISHU_APP_ID`、`FEISHU_APP_SECRET`、`approvalCode`，`approval issue/verify` 走真实飞书审批实例 |
+| `deploy.mode` | 本地检查，生产仍须人类审批 | `jenkins`：填 `JENKINS_URL`、`JENKINS_USER`、`JENKINS_API_TOKEN`、`jobName`，`deploy check` 连通性校验 |
+
+外部模式缺配置/凭据时一律 `BLOCKED`（退出码 2），**绝不静默降级为本地**。角色输入白名单见 `rules/contract.json` 的 `inputAllowlist`，由 `scripts/advance.py input <requestId> --stage <stage>` 输出，PM 在调度子 Agent 时透传。
 
 ## 记忆与恢复
 

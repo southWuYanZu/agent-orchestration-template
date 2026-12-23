@@ -4,3 +4,8 @@ __pycache__/
 Thumbs.db
 .idea/
 *.lock
+orchestration/.approval-secret
+orchestration/slot.json
+orchestration/slot.lock
+orchestration/slot.sqlite3
+.env.local

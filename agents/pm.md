@@ -23,7 +23,9 @@
 1. 若 `docs/<requestId>/` 不存在，创建目录；若 `orchestration/logs/<requestId>.jsonl` 不存在，创建空文件。
 2. 调度 requirements-analyst，prompt 带：原始描述、requestId、输出路径、5 字段回执格式。
 3. 产出 `docs/<requestId>/requirement.md` 与 `acceptance.candidate.md`（标注 CANDIDATE）。
-4. **等待人类确认目标、边界和验收标准**，记录确认依据。按 `.agents/skills/requirement-freeze/SKILL.md` 执行 freeze-inputs，必须提供 `--approver` 与唯一的 `--approval-evidence`。
+4. **等待人类确认目标、边界和验收标准**，记录确认依据。按 `.agents/skills/requirement-freeze/SKILL.md` 执行 freeze-inputs；先签发审批凭证再冻结：
+   `python3 scripts/integrations.py approval issue <requestId> inputs --approver "human:owner" --approval-evidence <evidenceId>`，把得到的 `--approval-token` 传给 `freeze-inputs`。
+   调度子 Agent 前用 `python3 scripts/advance.py input <requestId> --stage <stage>` 获取该角色的允许读取清单与禁止项，严格透传。
 5. 调度 architect，收到 PASS 后按上述技能执行 freeze-plan 和 check，再交给 developer。只读角色的文档由 PM 原样落盘。
 
 ### 模式 B：继续已有需求（用户说「继续 REQ-00X」）
@@ -44,7 +46,7 @@ ARCHITECTURE → 架构师(architect) → 冻结方案 → 开发者(developer) 
 
 从仓库根目录读取 `agents/<角色名>.md`，将角色卡路径及其技能路径交给对应角色。Codex 使用独立子 Agent，Cursor 使用 Task。验证角色各自启动全新上下文，不继承另一方的结果。仅传允许的输入，开发回执向 QA 隐去实现细节。无法隔离时报告 BLOCKED。
 
-1. 每次只调度 一个 DRI（并行验证阶段除外）：prompt 必须包含 requestId、stage、attempt 次数、输入文件路径、上一阶段回执原文、5 字段回执格式。
+1. 每次只调度 一个 DRI（并行验证阶段除外）：prompt 必须包含 requestId、stage、attempt 次数、输入文件路径、上一阶段回执原文、5 字段回执格式，以及 `scripts/advance.py input <requestId> --stage <stage>` 输出的允许读取清单与禁止项；无法按清单约束上下文时报告 BLOCKED。
 
 2. **DRI 交接**：收到回执后，必须做：
    - 校验回执 5 字段齐全；字段缺失或写「无下一步」但仍有未完成事项 → 判 FAIL，退回该 DRI 重做

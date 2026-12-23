@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "description": "外部系统集成开关。所有 mode 默认 local（本地强制，无需外部凭据）；填入外部配置并切换 mode 后走真实系统。外部模式缺配置或凭据时一律 BLOCKED，绝不静默降级为本地。",
+  "slot": {
+    "mode": "local",
+    "timeoutMinutes": 30,
+    "heartbeatIntervalMinutes": 5,
+    "adminTokenEnv": "ORCH_SLOT_ADMIN_TOKEN",
+    "sqlite": {
+      "dbPath": "orchestration/slot.sqlite3"
+    },
+    "postgres": {
+      "dsnEnv": "ORCH_PG_DSN"
+    },
+    "enforceOnDevelopment": false
+  },
+  "approval": {
+    "mode": "local",
+    "secretEnv": "ORCH_APPROVAL_HMAC_SECRET",
+    "localSecretFile": "orchestration/.approval-secret",
+    "tokenTtlHours": 168,
+    "feishu": {
+      "appIdEnv": "FEISHU_APP_ID",
+      "appSecretEnv": "FEISHU_APP_SECRET",
+      "approvalCode": "",
+      "approverUserIds": [],
+      "baseUrl": "https://open.feishu.cn/open-apis"
+    }
+  },
+  "deploy": {
+    "mode": "local",
+    "jenkins": {
+      "urlEnv": "JENKINS_URL",
+      "userEnv": "JENKINS_USER",
+      "tokenEnv": "JENKINS_API_TOKEN",
+      "jobName": "",
+      "healthCheckUrl": ""
+    }
+  }
+}

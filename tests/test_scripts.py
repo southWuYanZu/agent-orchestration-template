@@ -51,10 +51,19 @@ def main():
         if sp.exists():
             sp.unlink()
 
-        # P0-1: freeze-inputs 自动从 candidate 生成 acceptance.md
+        # G4: 本地 HMAC 审批凭证；无 token 或伪造 token 必须拒绝冻结
         assert not (d / "acceptance.md").exists()
+        run([str(SCRIPTS / "draft_and_freeze.py"), "freeze-inputs", "-r", rid,
+             "--approver", "human:tester", "--approval-evidence", f"{rid}-E-FREEZE"], expect_ok=False)
+        tok = subprocess.check_output([sys.executable, str(SCRIPTS / "integrations.py"), "approval", "issue",
+                                       rid, "inputs", "--approver", "human:tester", "--evidence", f"{rid}-E-FREEZE"], text=True)
+        freeze_tok = json.loads(tok)["token"]
+        run([str(SCRIPTS / "draft_and_freeze.py"), "freeze-inputs", "-r", rid,
+             "--approver", "human:tester", "--approval-evidence", f"{rid}-E-FREEZE",
+             "--approval-token", freeze_tok + "x"], expect_ok=False)
         out = run([str(SCRIPTS / "draft_and_freeze.py"), "freeze-inputs", "-r", rid,
-                   "--approver", "human:tester", "--approval-evidence", f"{rid}-E-FREEZE"])
+                   "--approver", "human:tester", "--approval-evidence", f"{rid}-E-FREEZE",
+                   "--approval-token", freeze_tok])
         assert "由 acceptance.candidate.md 生成" in out
         assert "CANDIDATE" not in (d / "acceptance.md").read_text(encoding="utf-8")
         run([str(SCRIPTS / "draft_and_freeze.py"), "check-inputs", "-r", rid])
@@ -64,8 +73,12 @@ def main():
         run([str(SCRIPTS / "draft_and_freeze.py"), "freeze-plan", "-r", rid], expect_ok=False)
         (d / "requirement.md").write_text("# 测试需求\n\n目标：验证脚本闭环。\n", encoding="utf-8")
 
+        plan_tok = json.loads(subprocess.check_output([sys.executable, str(SCRIPTS / "integrations.py"),
+                                                       "approval", "issue", rid, "plan",
+                                                       "--approver", "human:tester", "--evidence", f"{rid}-E-PLAN"], text=True))["token"]
         run([str(SCRIPTS / "draft_and_freeze.py"), "freeze-plan", "-r", rid,
-             "--approver", "human:tester", "--approval-evidence", f"{rid}-E-PLAN"])
+             "--approver", "human:tester", "--approval-evidence", f"{rid}-E-PLAN",
+             "--approval-token", plan_tok])
         run([str(SCRIPTS / "draft_and_freeze.py"), "check", "-r", rid])
 
         # P0-4 / P1-2: 五字段回执校验、DRI 校验、evidenceId 唯一性、反循环
@@ -118,6 +131,15 @@ def main():
         assert "RESULT: PASS" in out
         run([str(SCRIPTS / "receipt.py"), "verify", rid])
 
+        # G3: 输入白名单 + 实施槽 acquire/heartbeat/release/sweep
+        qa_input = json.loads(run([str(SCRIPTS / "advance.py"), "input", rid, "--stage", "QA"]))
+        assert "docs/REQ-TEST/acceptance.md" in qa_input["read"] and "worktrees/**" in qa_input["forbid"]
+        sl = json.loads(run([str(SCRIPTS / "integrations.py"), "slot", "acquire", rid]))
+        assert sl["status"] == "PASS"
+        run([str(SCRIPTS / "integrations.py"), "slot", "acquire", "REQ-OTHER"], expect_ok=False)
+        assert json.loads(run([str(SCRIPTS / "integrations.py"), "slot", "heartbeat", rid]))["status"] == "PASS"
+        assert json.loads(run([str(SCRIPTS / "integrations.py"), "slot", "release", rid]))["status"] == "PASS"
+
         # P0-4: 新需求缺失 state 时不得误用 REQ-001 状态
         out = run([str(SCRIPTS / "progress.py"), "show", "REQ-999"], expect_ok=False)
         assert "不得借用其他需求" in out
@@ -130,6 +152,7 @@ def main():
         (ROOT / "docs" / "registry.json").write_text(orig_registry, encoding="utf-8")
         for p in [ROOT / "docs" / rid,
                   ROOT / "docs" / "snapshots" / rid,
+                  ROOT / "orchestration" / "slot.json",
                   ROOT / "orchestration" / "logs" / f"{rid}.jsonl",
                   ROOT / "orchestration" / f"state.{rid}.json"]:
             if p.is_dir():
