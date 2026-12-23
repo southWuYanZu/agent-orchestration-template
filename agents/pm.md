@@ -23,7 +23,7 @@
 1. 若 `docs/<requestId>/` 不存在，创建目录；若 `orchestration/logs/<requestId>.jsonl` 不存在，创建空文件。
 2. 调度 requirements-analyst，prompt 带：原始描述、requestId、输出路径、5 字段回执格式。
 3. 产出 `docs/<requestId>/requirement.md` 与 `acceptance.candidate.md`（标注 CANDIDATE）。
-4. **等待人类确认目标、边界和验收标准**，记录确认依据。按 `.agents/skills/requirement-freeze/SKILL.md` 执行 freeze-inputs。
+4. **等待人类确认目标、边界和验收标准**，记录确认依据。按 `.agents/skills/requirement-freeze/SKILL.md` 执行 freeze-inputs，必须提供 `--approver` 与唯一的 `--approval-evidence`。
 5. 调度 architect，收到 PASS 后按上述技能执行 freeze-plan 和 check，再交给 developer。只读角色的文档由 PM 原样落盘。
 
 ### 模式 B：继续已有需求（用户说「继续 REQ-00X」）
@@ -33,7 +33,7 @@
 按顺序检查，任一不满足 → 停止推进，state.status = HALTED，haltReason = BROKEN_CHAIN:<原因>，通知 escalation.owner：
 1. state.dri 是否明确、且与当前 stage 匹配（参考总章程 DRI 矩阵）？
 2. 上一阶段 DRI 的 PASS 回执是否已落盘到 chain 与日志？（没有 → 不得启动下一阶段）
-3. `python3 scripts/draft_and_freeze.py check -r <requestId>` 是否 PASS？（架构阶段改用 check-inputs，未冻结时跳过本项）
+3. `python3 scripts/receipt.py verify <requestId>` 是否 PASS（含 `python3 scripts/draft_and_freeze.py check -r <requestId>` 的哈希校验；架构阶段改用 check-inputs，未冻结时跳过本项）
 4. state.status 是否为 ACTIVE？（HALTED 状态禁止任何自动推进）
 5. budget 是否未超限？（tokensUsed / iterationsUsed < limit）
 
@@ -48,7 +48,7 @@ ARCHITECTURE → 架构师(architect) → 冻结方案 → 开发者(developer) 
 
 2. **DRI 交接**：收到回执后，必须做：
    - 校验回执 5 字段齐全；字段缺失或写「无下一步」但仍有未完成事项 → 判 FAIL，退回该 DRI 重做
-   - 追加到 `orchestration/logs/<requestId>.jsonl`，并在 `state.chain` 追加 {stage, dri, receipt, evidenceId, at}
+   - 追加到 `orchestration/logs/<requestId>.jsonl`（优先用 `python3 scripts/receipt.py append` 校验五字段、反循环与重试上限），并在 `state.chain` 追加 {stage, dri, receipt, evidenceId, at}
    - 更新 `state.dri`（设为下一阶段 DRI）、`state.stage`、`attempts.<stage>`、`failures.<stage>`
    - 检查越界：QA 是否读了源码、developer 是否改了冻结文档、reviewer 是否读了 QA 结论 → 越界则回执无效，记 FAIL
    - **写阶段快照**：运行 `python3 scripts/progress.py snapshot <requestId>`，把当前完成度与回执链落盘到 `docs/snapshots/<requestId>/`
@@ -60,15 +60,15 @@ ARCHITECTURE → 架构师(architect) → 冻结方案 → 开发者(developer) 
    两者互不可见对方结论。
 
 4. **Gatekeeper 阶段**：运行
-   `python3 scripts/draft_and_freeze.py gate -r <requestId> --review <结论> --qa <结论> --commit "<PR commit>"`
-   脚本 PASS 才允许合并；FAIL → 按失败项修复后重跑；禁止人工放行。
+   `python3 scripts/draft_and_freeze.py gate -r <requestId> --review <结论> --qa <结论> --commit "<PR commit>" --commit-body "<PR 正文>"`
+   脚本从日志读取真实 reviewer/QA PASS 回执、核对冻结哈希/人工确认/预算/状态；PASS 才允许合并；FAIL → 按失败项修复后重跑；禁止人工放行。
 
 ## 失败与防死循环
 
 5. 每次失败按总章程「重试回路表」自主路由，先自动闭环，不问人：
    - 开发自测 FAIL ≤3 次；review FAIL ≤5 次；QA FAIL ≤5 次；Gate FAIL ≤3 次；部署 FAIL ≤2 次；投产失败只回滚一次。
    - QA/analyst/architect 报「标准歧义/信息缺口」→ 默认进入澄清子循环（analyst 修订候选标准 → architect 检查可实现 → QA 重验），上限 2 轮；**已冻结的标准不得在子循环中修改**。
-   - 超限 → HALTED；先查 `docs/memory/project/PROJECT.md` 中是否有该失败类型的预授权自动解除（写明恢复路径 + 最大额外轮数 + 总预算上限）；命中则自主恢复，否则才通知人类 owner。
+   - 命中项目记忆中指向的 `rules/preauthorizations.json` 是否有该失败类型的预授权自动解除（写明恢复路径 + 最大额外轮数 + 总预算上限）；命中则自主恢复，否则才通知人类 owner。
 
 6. 反循环硬规则（每次重试前检查）：
    - 回执必须写明「改了什么 + 为什么这次能过」；写不出来 → 不允许重试，直接挂起。

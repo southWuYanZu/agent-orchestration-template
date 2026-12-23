@@ -9,10 +9,11 @@ PM 负责流程路由和状态维护。角色职责放在 `agents/<role>.md`，�
 推荐使用以下命令完成冻结和校验。
 
 ```bash
-python3 scripts/draft_and_freeze.py freeze-inputs -r REQ-002
+python3 scripts/draft_and_freeze.py freeze-inputs -r REQ-002 --approver "human:project-owner" --approval-evidence REQ-002-E-FREEZE
 python3 scripts/draft_and_freeze.py check-inputs -r REQ-002
-python3 scripts/draft_and_freeze.py freeze-plan -r REQ-002
+python3 scripts/draft_and_freeze.py freeze-plan -r REQ-002 --approver "human:project-owner" --approval-evidence REQ-002-E-PLAN
 python3 scripts/draft_and_freeze.py check -r REQ-002
+python3 scripts/receipt.py verify REQ-002
 ```
 
 任何 hash 不一致都停止交接。QA 不读取实现源码，reviewer 不依赖 QA 结论。门禁必须通过脚本，脚本失败不得合并。

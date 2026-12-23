@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "description": "HALTED 预授权自动解除规则。PM 与脚本共同读取本文件，state.json 不再另存副本。",
+  "preAuthorizations": [
+    {
+      "failureType": "qa_ambiguity",
+      "recoveryPath": "澄清子循环：analyst 修订候选标准 -> architect 检查 -> QA 重验",
+      "maxExtraRounds": 2,
+      "budgetCap": 30000,
+      "enabled": true
+    },
+    {
+      "failureType": "qa_fail_limit",
+      "recoveryPath": "回到 REQUIREMENT_ANALYSIS 重新澄清，走新 attempt 计数",
+      "maxExtraRounds": 2,
+      "budgetCap": 50000,
+      "enabled": true
+    },
+    {
+      "failureType": "deploy_fail",
+      "recoveryPath": "ops 环境修复后重试（仍受总重试上限 2 次约束）",
+      "maxExtraRounds": 1,
+      "budgetCap": 10000,
+      "enabled": false
+    }
+  ]
+}

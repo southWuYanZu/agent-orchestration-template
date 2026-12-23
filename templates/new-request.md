@@ -36,8 +36,8 @@
    - `docs/{{REQUEST_ID}}/requirement.md`
    - `docs/{{REQUEST_ID}}/acceptance.candidate.md`（标注 CANDIDATE）
 3. **停下来等人类确认**目标、边界、候选验收标准（人工介入点 1+2）。
-4. 人类确认后运行：
-   `python3 scripts/draft_and_freeze.py freeze-inputs -r {{REQUEST_ID}}`
-   （自动把 candidate 复制成 acceptance.md 并冻结两份输入 hash，创建 `state.{{REQUEST_ID}}.json`）
-5. 按责任链继续：architect → PM 执行 freeze-plan 和 check → developer → 并行 reviewer+qa → gate → ops → 人工投产审批。
-6. 所有回执写入 `orchestration/logs/{{REQUEST_ID}}.jsonl`，状态写入 `state.{{REQUEST_ID}}.json`。
+4. 人类确认后运行（必须提供审批人与唯一证据 ID，脚本据此记录人工确认并落盘日志）：
+   `python3 scripts/draft_and_freeze.py freeze-inputs -r {{REQUEST_ID}} --approver "human:project-owner" --approval-evidence {{REQUEST_ID}}-E-FREEZE`
+   （缺少 acceptance.md 时自动从 candidate 生成；冻结两份输入 hash，创建 `state.{{REQUEST_ID}}.json`）
+5. 按责任链继续：architect → PM 执行 `freeze-plan -r {{REQUEST_ID}} --approver ... --approval-evidence ...` 和 `check` → developer → 并行 reviewer+qa → `gate` → ops → 人工投产审批。
+6. 所有回执用 `scripts/receipt.py append` 写入 `orchestration/logs/{{REQUEST_ID}}.jsonl`（五字段 + evidenceId），状态写入 `state.{{REQUEST_ID}}.json`；每轮推进前跑 `python3 scripts/receipt.py verify {{REQUEST_ID}}` 做一致性自检。

@@ -24,6 +24,13 @@ STAGES = [
     "REQUIREMENT_SUBMIT", "REQUIREMENT_ANALYSIS", "FREEZE", "ARCHITECTURE",
     "DEVELOPMENT", "REVIEW", "QA", "GATE", "DEPLOY", "HUMAN_APPROVAL", "PROD", "DONE",
 ]
+ALIASES = {
+    "REQUIREMENT_DRAFT": "REQUIREMENT_SUBMIT",
+    "INPUTS_FROZEN": "FREEZE",
+    "FROZEN": "FREEZE",
+    "PLAN_FREEZE": "FREEZE",
+    "ROUTE_FAILURE": None,  # 路由事件不改变阶段
+}
 
 
 def now() -> str:
@@ -43,7 +50,11 @@ def write_json(path: Path, data) -> None:
 
 def state_file(request_id: str) -> Path:
     p = ORCH / f"state.{request_id}.json"
-    return p if p.exists() else ORCH / "state.json"
+    if p.exists():
+        return p
+    if request_id == "REQ-001" and (ORCH / "state.json").exists():
+        return ORCH / "state.json"
+    return p
 
 
 def log_file(request_id: str) -> Path:
@@ -59,8 +70,9 @@ def entries(request_id: str) -> list:
 
 def stage_index(stage: str) -> int:
     s = (stage or "").upper()
-    if s == "FROZEN":
-        return STAGES.index("FREEZE")
+    if s in ALIASES:
+        mapped = ALIASES[s]
+        return stage_index(mapped) if mapped else -1
     for i, name in enumerate(STAGES):
         if s == name or s.startswith(name):
             return i
@@ -68,9 +80,21 @@ def stage_index(stage: str) -> int:
 
 
 def build_summary(request_id: str) -> dict:
-    state = read_json(state_file(request_id), {})
+    sp = state_file(request_id)
+    state = read_json(sp, {})
+    if not state:
+        raise SystemExit(f"[PROGRESS] FAIL 未找到 {request_id} 的状态文件: {sp.relative_to(ROOT)}；"
+                         "不得借用其他需求的 state.json")
     records = entries(request_id)
     idx = stage_index(state.get("stage", ""))
+    if idx < 0:  # ROUTE_FAILURE 等路由事件：沿用日志中最后一个真实阶段
+        for r in reversed(records):
+            real = stage_index(r.get("stage", ""))
+            if real >= 0:
+                idx = real
+                break
+        if idx < 0:
+            idx = 0
     total = len(STAGES) - 1
     history = [
         {
@@ -103,7 +127,7 @@ def build_summary(request_id: str) -> dict:
             "requirement": f"docs/{request_id}/requirement.md",
             "acceptance": f"docs/{request_id}/acceptance.md",
             "plan": f"docs/{request_id}/plan.md",
-            "state": str(state_file(request_id).relative_to(ROOT)).replace("\\", "/"),
+            "state": str(sp.relative_to(ROOT)).replace("\\", "/"),
             "log": str(log_file(request_id).relative_to(ROOT)).replace("\\", "/"),
         },
     }
@@ -137,6 +161,7 @@ def cmd_register(args) -> int:
     if any(r.get("requestId") == args.request for r in reg["requests"]):
         print(f"[REGISTER] {args.request} already registered")
         return 1
+    sp = ORCH / f"state.{args.request}.json"
     entry = {
         "requestId": args.request,
         "title": args.title,
@@ -150,7 +175,7 @@ def cmd_register(args) -> int:
         "owner": "human:project-owner",
         "artifacts": {
             "requirement": f"docs/{args.request}/requirement.md",
-            "state": str(state_file(args.request).relative_to(ROOT)).replace("\\", "/"),
+            "state": str(sp.relative_to(ROOT)).replace("\\", "/"),
             "log": str(log_file(args.request).relative_to(ROOT)).replace("\\", "/"),
         },
         "history": [{"at": now(), "event": "需求登记", "by": "PM"}],

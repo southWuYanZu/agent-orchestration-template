@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "五字段阶段回执",
+  "type": "object",
+  "required": ["结论", "修改文件", "测试结果", "风险", "下一步"],
+  "properties": {
+    "结论": {"type": "string", "enum": ["PASS", "FAIL", "BLOCKED"]},
+    "修改文件": {"type": "array", "items": {"type": "string"}},
+    "测试结果": {"type": "string", "minLength": 1},
+    "风险": {"type": "string", "minLength": 1},
+    "下一步": {"type": "string", "minLength": 1}
+  },
+  "additionalProperties": false
+}

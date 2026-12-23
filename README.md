@@ -12,7 +12,7 @@
 - `.cursor/agents/` 是兼容入口，指向根目录的角色合同。
 - `docs/` 保存需求档案、验收标准、执行计划、索引和项目记忆。
 - `orchestration/` 保存状态快照和事件日志。
-- `scripts/` 提供冻结、校验和门禁命令。
+- `scripts/` 提供冻结、校验、门禁和回执命令；`schemas/receipt.schema.json` 定义五字段回执；`rules/preauthorizations.json` 是预授权自动解除规则的单一来源。
 - `worktrees/` 用于隔离开发工作树。
 
 `PM启动词.md` 只负责启动 PM 编排。旧的中文规则文件保留为跳转说明，新需求统一使用英文目录中的规范文件。
@@ -31,14 +31,15 @@
 新需求推荐按以下顺序执行。
 
 ```bash
-python3 scripts/draft_and_freeze.py freeze-inputs -r REQ-002
+python3 scripts/draft_and_freeze.py freeze-inputs -r REQ-002 --approver "human:project-owner" --approval-evidence REQ-002-E-FREEZE
 python3 scripts/draft_and_freeze.py check-inputs -r REQ-002
-python3 scripts/draft_and_freeze.py freeze-plan -r REQ-002
+python3 scripts/draft_and_freeze.py freeze-plan -r REQ-002 --approver "human:project-owner" --approval-evidence REQ-002-E-PLAN
 python3 scripts/draft_and_freeze.py check -r REQ-002
-python3 scripts/draft_and_freeze.py gate -r REQ-002 --review PASS --qa PASS --commit "feat: ..."
+python3 scripts/draft_and_freeze.py gate -r REQ-002 --review PASS --qa PASS --commit "feat: ... REQ-002"
+python3 scripts/receipt.py verify REQ-002
 ```
 
-`freeze-inputs` 记录需求和验收文档的哈希。`freeze-plan` 在输入哈希仍然一致时冻结执行计划，并生成最终哈希记录。`check` 校验档案和哈希。`gate` 校验门禁条件并写入投产状态。
+`freeze-inputs` 在缺少 `acceptance.md` 时从 `acceptance.candidate.md` 生成并冻结两份输入 hash，必须带 `--approver` 与 `--approval-evidence`（人工确认凭证）。`freeze-plan` 在输入哈希仍然一致时冻结执行计划，并生成最终哈希记录。`check` 校验档案和哈希。`gate` 从 `orchestration/logs/<id>.jsonl` 读取真实 reviewer/QA PASS 回执、校验审批与预算后才判定放行。`scripts/receipt.py` 提供五字段回执追加、反循环/重试上限校验和跨文件一致性自检。
 
 脚本也保留 `init` 命令，用于兼容仓库中已有的早期需求档案。
 
@@ -46,7 +47,7 @@ python3 scripts/draft_and_freeze.py gate -r REQ-002 --review PASS --qa PASS --co
 
 - `docs/registry.json` 保存需求索引和项目记忆入口。
 - `docs/<REQ-ID>/` 保存需求、验收、计划和哈希文件。
-- `orchestration/state.json` 保存当前编排状态。
+- `orchestration/state.<REQ-ID>.json` 保存当前编排状态（仅 REQ-001 可回退到 `state.json`）。
 - `orchestration/logs/` 保存阶段事件和交接记录。
 
 新会话按需提取目标需求的状态和相关条款，再从最后一个已确认阶段继续。任意哈希不一致都要停止交接。失败只能在责任链规定的边界重试，超过上限需要升级。
@@ -58,4 +59,4 @@ python3 scripts/draft_and_freeze.py gate -r REQ-002 --review PASS --qa PASS --co
 - QA 只读取验收标准、测试数据和验证结果。
 - reviewer 独立审查实现，不以 QA 结论替代代码审查。
 - 门禁必须通过脚本，脚本失败时不能合并。
-- 所有阶段回执使用仓库既有五字段格式，并填写 `evidenceId`。
+- 所有阶段回执使用 `schemas/receipt.schema.json` 五字段格式，并填写 `evidenceId`。

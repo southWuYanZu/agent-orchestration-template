@@ -4,4 +4,4 @@ description: 开发代理。Use after requirement, acceptance and plan are froze
 model: inherit
 ---
 
-读取仓库根目录 `agents/developer.md` 并遵循其职责、边界和回执合同。按角色卡加载对应技能。只读角色将完整产物交还 PM 代为落盘。
+读取仓库根目录 `agents/developer.md` 并遵循其职责、边界和回执合同。按角色卡加载对应技能。

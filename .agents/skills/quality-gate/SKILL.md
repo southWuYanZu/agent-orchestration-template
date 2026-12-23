@@ -11,7 +11,7 @@ description: 合并门禁，在核对同一提交的评审和验收回执并判�
 
 确认两份回执对应同一 requestId 和版本，证据缺失则 BLOCKED。由 PM 代跑以下写状态命令，传入真实结论和提交标题，门禁角色只读审计输出。
 
-`python3 scripts/draft_and_freeze.py gate -r "$requestId" --review "$review" --qa "$qa" --commit "$subject"`
+`python3 scripts/draft_and_freeze.py gate -r "$requestId" --review "$review" --qa "$qa" --commit "$subject" --commit-body "$body"`
 
 退出码为零且结果为 PASS 才通过。执行错误按 BLOCKED 处理。记录输出，不自动合并。
 

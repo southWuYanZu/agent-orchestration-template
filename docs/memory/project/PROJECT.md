@@ -31,9 +31,8 @@
 - **用户只需要达到最终目的，不希望任何判断都要人来做**：采用「自动闭环优先」——人只定目的和红线，系统自己分解/实现/验证/路由/修复/归档；只有价值判断和不可逆动作回到人。
 
 ## 预授权（PM 可自主解除 HALTED 的规则）
-- `qa_ambiguity`：澄清子循环（analyst 修订候选标准 → architect 检查 → QA 重验），最多额外 2 轮，预算 30000 tokens。
-- `qa_fail_limit`：回需求分析重新澄清，最多额外 2 轮，预算 50000 tokens。
-- `deploy_fail`：默认关闭（部署失败代价高，需人工确认后开启）。
+- 单一来源：`rules/preauthorizations.json`。PM 与 `scripts/receipt.py verify` 共同读取该文件，state.json 与本项目记忆不再保存副本。
+- 当前启用的自动解除：`qa_ambiguity`（澄清子循环，2 轮 / 30000 tokens）、`qa_fail_limit`（回需求澄清，2 轮 / 50000 tokens）；`deploy_fail` 默认关闭。
 - 新增/调整预授权必须写明：失败类型、恢复路径、最大额外轮数、预算上限；改动随 git commit 留痕。
 
 ## 当前未完成 / 下一步

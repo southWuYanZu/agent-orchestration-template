@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""端到端自测：在临时目录模拟一个新需求的冻结、回执、门禁与一致性校验。
+
+Usage: python3 tests/test_scripts.py
+No third-party dependencies.
+"""
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS = ROOT / "scripts"
+
+
+def run(cmd, expect_ok=True):
+    p = subprocess.run([sys.executable] + cmd, cwd=ROOT, capture_output=True, text=True)
+    if expect_ok and p.returncode != 0:
+        raise AssertionError(f"{' '.join(cmd)} -> {p.returncode}\n{p.stdout}\n{p.stderr}")
+    if not expect_ok and p.returncode == 0:
+        raise AssertionError(f"{' '.join(cmd)} expected FAIL but passed\n{p.stdout}")
+    return p.stdout + p.stderr
+
+
+def main():
+    orig_registry = (ROOT / "docs" / "registry.json").read_text(encoding="utf-8")
+    tmp = Path(tempfile.mkdtemp(prefix="orchestration-test-"))
+    rid = "REQ-TEST"
+    try:
+        d = ROOT / "docs" / rid
+        d.mkdir()
+        (d / "requirement.md").write_text("# 测试需求\n\n目标：验证脚本闭环。\n", encoding="utf-8")
+        (d / "acceptance.candidate.md").write_text(
+            "# 验收标准 CANDIDATE\n\n## AC-01\n给定输入 A → 输出 B。\n", encoding="utf-8")
+        (d / "plan.md").write_text("# 方案\n\n单步实现。\n", encoding="utf-8")
+        reg = json.loads(orig_registry)
+        if any(r["requestId"] == rid for r in reg["requests"]):
+            reg["requests"] = [r for r in reg["requests"] if r["requestId"] != rid]
+        reg["requests"].append({
+            "requestId": rid, "title": "脚本自测", "goal": "验证闭环",
+            "status": "DRAFT", "stage": "REQUIREMENT_SUBMIT", "progress": "0/11",
+            "artifacts": {"state": f"orchestration/state.{rid}.json"}, "history": [],
+        })
+        (ROOT / "docs" / "registry.json").write_text(json.dumps(reg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        log = ROOT / "orchestration" / "logs" / f"{rid}.jsonl"
+        if log.exists():
+            log.unlink()
+        sp = ROOT / "orchestration" / f"state.{rid}.json"
+        if sp.exists():
+            sp.unlink()
+
+        # P0-1: freeze-inputs 自动从 candidate 生成 acceptance.md
+        assert not (d / "acceptance.md").exists()
+        out = run([str(SCRIPTS / "draft_and_freeze.py"), "freeze-inputs", "-r", rid,
+                   "--approver", "human:tester", "--approval-evidence", f"{rid}-E-FREEZE"])
+        assert "由 acceptance.candidate.md 生成" in out
+        assert "CANDIDATE" not in (d / "acceptance.md").read_text(encoding="utf-8")
+        run([str(SCRIPTS / "draft_and_freeze.py"), "check-inputs", "-r", rid])
+
+        # P0-2: 缺少人类确认凭证必须拒绝冻结
+        (d / "requirement.md").write_text("# 测试需求\n\n改过的描述\n", encoding="utf-8")
+        run([str(SCRIPTS / "draft_and_freeze.py"), "freeze-plan", "-r", rid], expect_ok=False)
+        (d / "requirement.md").write_text("# 测试需求\n\n目标：验证脚本闭环。\n", encoding="utf-8")
+
+        run([str(SCRIPTS / "draft_and_freeze.py"), "freeze-plan", "-r", rid,
+             "--approver", "human:tester", "--approval-evidence", f"{rid}-E-PLAN"])
+        run([str(SCRIPTS / "draft_and_freeze.py"), "check", "-r", rid])
+
+        # P0-4 / P1-2: 五字段回执校验、DRI 校验、evidenceId 唯一性、反循环
+        run([str(SCRIPTS / "receipt.py"), "append", rid, "--stage", "REVIEW", "--dri", "code-reviewer",
+             "--result", "PASS", "--files", "无", "--test", "diff 检查通过",
+             "--risk", "无风险", "--next", "等待 QA", "--evidence", f"{rid}-E-REVIEW"])
+        run([str(SCRIPTS / "receipt.py"), "append", rid, "--stage", "QA", "--dri", "qa",
+             "--result", "PASS", "--files", "无", "--test", "AC-01 通过",
+             "--risk", "无风险", "--next", "交 gatekeeper", "--evidence", f"{rid}-E-QA"])
+        run([str(SCRIPTS / "receipt.py"), "append", rid, "--stage", "QA", "--dri", "developer",
+             "--result", "PASS", "--files", "无", "--test", "越权 DRI",
+             "--risk", "无风险", "--next", "交 gatekeeper", "--evidence", f"{rid}-E-BAD"], expect_ok=False)
+        run([str(SCRIPTS / "receipt.py"), "append", rid, "--stage", "QA", "--dri", "qa",
+             "--result", "PASS", "--files", "无", "--test", "重复 evidenceId",
+             "--risk", "无风险", "--next", "交 gatekeeper", "--evidence", f"{rid}-E-QA"], expect_ok=False)
+        run([str(SCRIPTS / "receipt.py"), "validate", rid])
+
+        # 登记表与 state 阶段同步后再做一致性校验
+        reg = json.loads((ROOT / "docs" / "registry.json").read_text(encoding="utf-8"))
+        entry = next(r for r in reg["requests"] if r["requestId"] == rid)
+        entry.update({"status": "ACTIVE", "stage": "FROZEN"})
+        (ROOT / "docs" / "registry.json").write_text(json.dumps(reg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        run([str(SCRIPTS / "receipt.py"), "verify", rid])
+
+        # P0-3: gate 缺少真实回执 / 版本绑定时必须 FAIL，齐全时 PASS
+        run([str(SCRIPTS / "draft_and_freeze.py"), "gate", "-r", rid,
+             "--review", "PASS", "--qa", "PASS", "--commit", "feat(test): add flow"], expect_ok=False)
+        hashes = json.loads((d / "hashes.json").read_text(encoding="utf-8"))["hashes"]
+        body = f"{rid} " + " ".join(hashes.values())
+        out = run([str(SCRIPTS / "draft_and_freeze.py"), "gate", "-r", rid,
+                   "--review", "PASS", "--qa", "PASS", "--commit", "feat(test): add flow",
+                   "--commit-body", body])
+        assert "RESULT: PASS" in out
+        run([str(SCRIPTS / "receipt.py"), "verify", rid])
+
+        # P0-4: 新需求缺失 state 时不得误用 REQ-001 状态
+        out = run([str(SCRIPTS / "progress.py"), "show", "REQ-999"], expect_ok=False)
+        assert "不得借用其他需求" in out
+
+        # 一致性校验：篡改冻结文档后必须 FAIL
+        (d / "plan.md").write_text("# 方案\n\n被篡改\n", encoding="utf-8")
+        run([str(SCRIPTS / "receipt.py"), "verify", rid], expect_ok=False)
+        print("[TEST] ALL PASS")
+    finally:
+        (ROOT / "docs" / "registry.json").write_text(orig_registry, encoding="utf-8")
+        for p in [ROOT / "docs" / rid,
+                  ROOT / "orchestration" / "logs" / f"{rid}.jsonl",
+                  ROOT / "orchestration" / f"state.{rid}.json"]:
+            if p.is_dir():
+                shutil.rmtree(p, ignore_errors=True)
+            elif p.exists():
+                p.unlink()
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()
