@@ -40,4 +40,4 @@
    `python3 scripts/draft_and_freeze.py freeze-inputs -r {{REQUEST_ID}} --approver "human:project-owner" --approval-evidence {{REQUEST_ID}}-E-FREEZE`
    （缺少 acceptance.md 时自动从 candidate 生成；冻结两份输入 hash，创建 `state.{{REQUEST_ID}}.json`）
 5. 按责任链继续：architect → PM 执行 `freeze-plan -r {{REQUEST_ID}} --approver ... --approval-evidence ...` 和 `check` → developer → 并行 reviewer+qa → `gate` → ops → 人工投产审批。
-6. 所有回执用 `scripts/receipt.py append` 写入 `orchestration/logs/{{REQUEST_ID}}.jsonl`（五字段 + evidenceId），状态写入 `state.{{REQUEST_ID}}.json`；每轮推进前跑 `python3 scripts/receipt.py verify {{REQUEST_ID}}` 做一致性自检。
+6. 所有阶段统一用 `python3 scripts/advance.py {{REQUEST_ID}} --stage ... --dri ... --result ... --files "..." --test "..." --risk "..." --next "..." --evidence <evidenceId>` 校验并落盘（日志、state、registry、快照一次完成）；每轮推进前跑 `python3 scripts/receipt.py verify {{REQUEST_ID}}` 做一致性自检。

@@ -83,10 +83,27 @@ def main():
              "--risk", "无风险", "--next", "交 gatekeeper", "--evidence", f"{rid}-E-QA"], expect_ok=False)
         run([str(SCRIPTS / "receipt.py"), "validate", rid])
 
+        # G2: advance.py 统一推进（校验契约 + 写日志 + 派生 state/registry + 快照）
+        adv = [str(SCRIPTS / "advance.py"), "advance", rid, "--stage", "DEVELOPMENT", "--dri", "developer",
+               "--result", "PASS", "--files", "worktrees/REQ-TEST/impl.py", "--test", "pytest -> 4 passed",
+               "--risk", "无风险", "--next", "PM 并行分派 reviewer+qa", "--evidence", f"{rid}-E-DEV"]
+        run([str(SCRIPTS / "advance.py"), "advance", rid, "--stage", "QA", "--dri", "developer",
+             "--result", "PASS", "--files", "无", "--test", "越权 DRI", "--risk", "无风险",
+             "--next", "继续", "--evidence", f"{rid}-E-BAD2"], expect_ok=False)
+        out = run(adv)
+        assert "-> REVIEW / code-reviewer [ACTIVE]" in out
+        st = json.loads((ROOT / "orchestration" / f"state.{rid}.json").read_text(encoding="utf-8"))
+        assert st["stage"] == "REVIEW" and st["dri"] == "code-reviewer"
+        assert any(c["evidenceId"] == f"{rid}-E-DEV" for c in st["chain"])
+        assert any(r["requestId"] == rid and r["stage"] == "REVIEW"
+                   for r in json.loads((ROOT / "docs" / "registry.json").read_text(encoding="utf-8"))["requests"])
+        assert list((ROOT / "docs" / "snapshots" / rid).glob("*.json"))
+        run([str(SCRIPTS / "receipt.py"), "verify", rid])
+
         # 登记表与 state 阶段同步后再做一致性校验
         reg = json.loads((ROOT / "docs" / "registry.json").read_text(encoding="utf-8"))
         entry = next(r for r in reg["requests"] if r["requestId"] == rid)
-        entry.update({"status": "ACTIVE", "stage": "FROZEN"})
+        entry.update({"status": "ACTIVE", "stage": st["stage"], "dri": st["dri"]})
         (ROOT / "docs" / "registry.json").write_text(json.dumps(reg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         run([str(SCRIPTS / "receipt.py"), "verify", rid])
 
@@ -112,6 +129,7 @@ def main():
     finally:
         (ROOT / "docs" / "registry.json").write_text(orig_registry, encoding="utf-8")
         for p in [ROOT / "docs" / rid,
+                  ROOT / "docs" / "snapshots" / rid,
                   ROOT / "orchestration" / "logs" / f"{rid}.jsonl",
                   ROOT / "orchestration" / f"state.{rid}.json"]:
             if p.is_dir():

@@ -20,17 +20,6 @@ DOCS = ROOT / "docs"
 ORCH = ROOT / "orchestration"
 REGISTRY = DOCS / "registry.json"
 TZ = timezone(timedelta(hours=8))
-STAGES = [
-    "REQUIREMENT_SUBMIT", "REQUIREMENT_ANALYSIS", "FREEZE", "ARCHITECTURE",
-    "DEVELOPMENT", "REVIEW", "QA", "GATE", "DEPLOY", "HUMAN_APPROVAL", "PROD", "DONE",
-]
-ALIASES = {
-    "REQUIREMENT_DRAFT": "REQUIREMENT_SUBMIT",
-    "INPUTS_FROZEN": "FREEZE",
-    "FROZEN": "FREEZE",
-    "PLAN_FREEZE": "FREEZE",
-    "ROUTE_FAILURE": None,  # 路由事件不改变阶段
-}
 
 
 def now() -> str:
@@ -46,6 +35,14 @@ def read_json(path: Path, default=None):
 def write_json(path: Path, data) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def _load_contract():
+    c = read_json(ROOT / "rules" / "contract.json", {})
+    return c.get("stages", []), {k: (v or None) for k, v in c.get("stageAliases", {}).items()}
+
+
+STAGES, ALIASES = _load_contract()
 
 
 def state_file(request_id: str) -> Path:

@@ -18,7 +18,7 @@
 
 ## 输出合同
 - release note + 部署记录（环境/版本/部署ID）+ evidenceId
-- 5 字段回执
+- 回执见「回执格式」
 
 ## 失败路径
 - 部署 FAIL → 排查环境后重试，上限 2 次；仍失败 → 挂起，禁止反复重试（部署失败重试代价高）。
@@ -29,8 +29,4 @@
 只与 PM 交接。投产 go/no-go 与不可逆操作审批是人工交接点，审批记录必须含审批人/时间/决定。
 
 ## 回执格式
-结论：PASS / FAIL / BLOCKED
-修改文件：路径列表；无则写「无」
-测试结果：命令 + 结果 + evidenceId；无则写「无」
-风险：具体风险或「无风险」
-下一步：明确动作或「无」
+遵循 `rules/contract.json` 与 `schemas/receipt.schema.json` 的五字段契约（结论、修改文件、测试结果、风险、下一步），每条回执必须带唯一 `evidenceId`；由 `python3 scripts/advance.py` 校验后落盘。

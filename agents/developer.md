@@ -21,7 +21,7 @@
 ## 输出合同
 - worktree 中的实现 + PR（含 requestId + 三份 hash）
 - 自测报告 + evidenceId
-- 5 字段回执
+- 回执见「回执格式」
 
 ## 失败路径
 - 自测 FAIL → 本地修复重试，上限 3 次；每次必须写明「改了什么、为何这次能过」。
@@ -32,8 +32,4 @@
 只与 PM 交接。PR 打开后由 PM 并行分派 reviewer 与 QA；我不直接联系他们。
 
 ## 回执格式
-结论：PASS / FAIL / BLOCKED
-修改文件：路径列表；无则写「无」
-测试结果：命令 + 结果 + evidenceId；无则写「无」
-风险：具体风险或「无风险」
-下一步：明确动作或「无」
+遵循 `rules/contract.json` 与 `schemas/receipt.schema.json` 的五字段契约（结论、修改文件、测试结果、风险、下一步），每条回执必须带唯一 `evidenceId`；由 `python3 scripts/advance.py` 校验后落盘。

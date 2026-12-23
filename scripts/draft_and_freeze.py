@@ -36,8 +36,6 @@ DOCS = ROOT / "docs"
 ORCH = ROOT / "orchestration"
 FILES = ("requirement.md", "acceptance.md", "plan.md")
 INPUT_FILES = ("requirement.md", "acceptance.md")
-RECEIPT_FIELDS = ("结论", "修改文件", "测试结果", "风险", "下一步")
-CONCLUSIONS = ("PASS", "FAIL", "BLOCKED")
 CONVENTIONAL = re.compile(r"^(feat|fix|docs|refactor|test|chore|perf|build|ci|revert)(\(.+\))?!?: .+")
 TZ = timezone(timedelta(hours=8))
 
@@ -85,6 +83,14 @@ def save_json(path: Path, data) -> None:
             fh.flush()
             os.fsync(fh.fileno())
         os.replace(tmp, path)
+
+
+def _load_contract():
+    c = load_json(ROOT / "rules" / "contract.json", {})
+    return tuple(c.get("receiptFields", ["结论", "修改文件", "测试结果", "风险", "下一步"])), tuple(c.get("conclusions", ["PASS", "FAIL", "BLOCKED"]))
+
+
+RECEIPT_FIELDS, CONCLUSIONS = _load_contract()
 
 
 def state_path(request_id: str) -> Path:

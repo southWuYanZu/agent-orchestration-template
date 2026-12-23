@@ -19,7 +19,7 @@
 
 ## 输出合同
 - 逐条验收结果 + evidenceId
-- 5 字段回执
+- 回执见「回执格式」
 
 ## 失败路径
 - FAIL → 先由 PM 路由分类：标准歧义 → 澄清子循环（我不自行改标准）；实现缺陷 → 回 PM 转 developer；环境问题 → 部署重试；累计上限 5 次。
@@ -30,8 +30,4 @@
 只与 PM 交接。与 reviewer 并行，互不可见对方结论。若 PM 要求我读源码，拒绝并上报越界。
 
 ## 回执格式
-结论：PASS / FAIL / BLOCKED
-修改文件：路径列表；无则写「无」
-测试结果：命令 + 结果 + evidenceId；无则写「无」
-风险：具体风险或「无风险」
-下一步：明确动作或「无」
+遵循 `rules/contract.json` 与 `schemas/receipt.schema.json` 的五字段契约（结论、修改文件、测试结果、风险、下一步），每条回执必须带唯一 `evidenceId`；由 `python3 scripts/advance.py` 校验后落盘。

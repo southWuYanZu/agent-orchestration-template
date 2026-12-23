@@ -7,12 +7,12 @@
 - `AGENTS.md` 是仓库级入口，说明阅读顺序、阶段约束和常用命令。
 - `agents/` 保存角色合同。每个角色文件描述职责、输入、输出、禁止事项和交接要求。
 - `.agents/skills/` 保存可复用的阶段流程，例如需求分析、架构设计、隔离开发、代码评审、测试设计和质量门禁。
-- `rules/` 保存跨角色通用规则，例如责任链、重试、证据和停止条件。
+- `rules/` 保存跨角色通用规则和机器可读契约：`rules/chain-and-retry.md`（总章程）、`rules/contract.json`（阶段/DRI/回执/重试/隔离的单一可执行来源）、`rules/preauthorizations.json`（预授权唯一来源）。
 - `templates/` 保存新需求模板。
 - `.cursor/agents/` 是兼容入口，指向根目录的角色合同。
 - `docs/` 保存需求档案、验收标准、执行计划、索引和项目记忆。
 - `orchestration/` 保存状态快照和事件日志。
-- `scripts/` 提供冻结、校验、门禁和回执命令；`schemas/receipt.schema.json` 定义五字段回执；`rules/preauthorizations.json` 是预授权自动解除规则的单一来源。
+- `scripts/` 提供冻结、校验、门禁、回执校验与统一推进命令。
 - `worktrees/` 用于隔离开发工作树。
 
 `PM启动词.md` 只负责启动 PM 编排。旧的中文规则文件保留为跳转说明，新需求统一使用英文目录中的规范文件。
@@ -39,7 +39,7 @@ python3 scripts/draft_and_freeze.py gate -r REQ-002 --review PASS --qa PASS --co
 python3 scripts/receipt.py verify REQ-002
 ```
 
-`freeze-inputs` 在缺少 `acceptance.md` 时从 `acceptance.candidate.md` 生成并冻结两份输入 hash，必须带 `--approver` 与 `--approval-evidence`（人工确认凭证）。`freeze-plan` 在输入哈希仍然一致时冻结执行计划，并生成最终哈希记录。`check` 校验档案和哈希。`gate` 从 `orchestration/logs/<id>.jsonl` 读取真实 reviewer/QA PASS 回执、校验审批与预算后才判定放行。`scripts/receipt.py` 提供五字段回执追加、反循环/重试上限校验和跨文件一致性自检。
+`freeze-inputs` 在缺少 `acceptance.md` 时从 `acceptance.candidate.md` 生成并冻结两份输入 hash，必须带 `--approver` 与 `--approval-evidence`（人工确认凭证）。`freeze-plan` 在输入哈希仍然一致时冻结执行计划，并生成最终哈希记录。`check` 校验档案和哈希。`gate` 从 `orchestration/logs/<id>.jsonl` 读取真实 reviewer/QA PASS 回执、校验审批与预算后才判定放行。`scripts/receipt.py` 提供五字段回执追加、反循环/重试上限校验和跨文件一致性自检；`scripts/advance.py` 把「回执校验 → 写日志 → 派生 state/chain → 同步 registry → 生成快照」合并为一个命令。
 
 脚本也保留 `init` 命令，用于兼容仓库中已有的早期需求档案。
 
@@ -59,4 +59,4 @@ python3 scripts/receipt.py verify REQ-002
 - QA 只读取验收标准、测试数据和验证结果。
 - reviewer 独立审查实现，不以 QA 结论替代代码审查。
 - 门禁必须通过脚本，脚本失败时不能合并。
-- 所有阶段回执使用 `schemas/receipt.schema.json` 五字段格式，并填写 `evidenceId`。
+- 所有阶段回执遵循 `rules/contract.json` 与 `schemas/receipt.schema.json` 的五字段契约，带 `evidenceId`，由 `scripts/advance.py` 校验落盘。

@@ -26,33 +26,18 @@ ROOT = df.ROOT
 DOCS = df.DOCS
 ORCH = df.ORCH
 REGISTRY = DOCS / "registry.json"
-STAGES = [
-    "REQUIREMENT_SUBMIT", "REQUIREMENT_ANALYSIS", "FREEZE", "ARCHITECTURE",
-    "DEVELOPMENT", "REVIEW", "QA", "GATE", "DEPLOY", "HUMAN_APPROVAL", "PROD", "DONE",
-]
-DRI_BY_STAGE = {
-    "REQUIREMENT_SUBMIT": "human",
-    "REQUIREMENT_ANALYSIS": "requirements-analyst",
-    "FREEZE": "human",
-    "ARCHITECTURE": "architect",
-    "DEVELOPMENT": "developer",
-    "REVIEW": "code-reviewer",
-    "QA": "qa",
-    "GATE": "gatekeeper",
-    "DEPLOY": "ops",
-    "HUMAN_APPROVAL": "human",
-    "PROD": "ops",
-    "PLAN_FREEZE": "human",
-}
-LIMITS = {
-    "requirements": 2, "architecture": 3, "development": 3,
-    "review": 5, "qa": 5, "gate": 3, "deploy": 2, "prod": 1,
-}
-STAGE_TO_LIMIT_KEY = {
-    "REQUIREMENT_ANALYSIS": "requirements", "ARCHITECTURE": "architecture",
-    "DEVELOPMENT": "development", "REVIEW": "review", "QA": "qa",
-    "GATE": "gate", "DEPLOY": "deploy", "PROD": "prod",
-}
+CONTRACT = ROOT / "rules" / "contract.json"
+
+
+def _contract() -> dict:
+    return df.load_json(CONTRACT, {})
+
+
+STAGES = _contract().get("stages", [])
+DRI_BY_STAGE = {**_contract().get("driByStage", {}), "PLAN_FREEZE": "human"}
+LIMITS = _contract().get("retryLimits", {})
+STAGE_TO_LIMIT_KEY = _contract().get("stageToLimitKey", {})
+ALIASES = _contract().get("stageAliases", {})
 TZ = timezone(timedelta(hours=8))
 
 

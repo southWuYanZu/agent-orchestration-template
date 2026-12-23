@@ -48,11 +48,9 @@ ARCHITECTURE → 架构师(architect) → 冻结方案 → 开发者(developer) 
 
 2. **DRI 交接**：收到回执后，必须做：
    - 校验回执 5 字段齐全；字段缺失或写「无下一步」但仍有未完成事项 → 判 FAIL，退回该 DRI 重做
-   - 追加到 `orchestration/logs/<requestId>.jsonl`（优先用 `python3 scripts/receipt.py append` 校验五字段、反循环与重试上限），并在 `state.chain` 追加 {stage, dri, receipt, evidenceId, at}
-   - 更新 `state.dri`（设为下一阶段 DRI）、`state.stage`、`attempts.<stage>`、`failures.<stage>`
-   - 检查越界：QA 是否读了源码、developer 是否改了冻结文档、reviewer 是否读了 QA 结论 → 越界则回执无效，记 FAIL
-   - **写阶段快照**：运行 `python3 scripts/progress.py snapshot <requestId>`，把当前完成度与回执链落盘到 `docs/snapshots/<requestId>/`
-   - **更新登记表**：运行 `python3 scripts/progress.py show <requestId>` 获取摘要，同步更新 `docs/registry.json` 中该需求的 status/stage/progress/updatedAt/history（历史只追加，不覆盖）
+   - 用 `python3 scripts/advance.py <requestId> --stage <stage> --dri <dri> --result PASS --files "..." --test "..." --risk "..." --next "..." --evidence <evidenceId>` 统一校验五字段、反循环与重试上限并落盘日志，同时派生 `state.chain`、attempts/failures；失败时回执必须写明「改了什么 + 为何这次能过」（`--why`）
+   - 检查越界（参照 `rules/contract.json` 的 isolation 条款）：QA 是否读了源码、developer 是否改了冻结文档、reviewer 是否读了 QA 结论 → 越界则回执无效，记 FAIL
+   - **同步登记表与快照**：`advance.py` 已同步 `docs/registry.json` 与 `docs/snapshots/<requestId>/`；如需按当前 state 再次对齐，运行 `python3 scripts/advance.py sync <requestId>`
 
 3. **并行验证阶段**：同一条消息发起两个独立任务：
    - code-reviewer：白盒，输入 diff + plan.md + 架构约束

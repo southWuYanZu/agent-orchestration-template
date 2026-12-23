@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "description": "多 Agent 编排的机器可读单一契约：阶段序列、DRI 矩阵、回执字段、重试上限与隔离边界。它是 rules/chain-and-retry.md 与 schemas/receipt.schema.json 的可执行投影；脚本只读本文件，角色卡只引用不复制。",
+  "receiptSchema": "schemas/receipt.schema.json",
+  "receiptFields": ["结论", "修改文件", "测试结果", "风险", "下一步"],
+  "conclusions": ["PASS", "FAIL", "BLOCKED"],
+  "stages": [
+    "REQUIREMENT_SUBMIT", "REQUIREMENT_ANALYSIS", "FREEZE", "ARCHITECTURE",
+    "DEVELOPMENT", "REVIEW", "QA", "GATE", "DEPLOY", "HUMAN_APPROVAL", "PROD", "DONE"
+  ],
+  "stageAliases": {
+    "REQUIREMENT_DRAFT": "REQUIREMENT_SUBMIT",
+    "INPUTS_FROZEN": "FREEZE",
+    "FROZEN": "FREEZE",
+    "PLAN_FREEZE": "FREEZE",
+    "ROUTE_FAILURE": ""
+  },
+  "driByStage": {
+    "REQUIREMENT_SUBMIT": "human",
+    "REQUIREMENT_ANALYSIS": "requirements-analyst",
+    "FREEZE": "human",
+    "ARCHITECTURE": "architect",
+    "DEVELOPMENT": "developer",
+    "REVIEW": "code-reviewer",
+    "QA": "qa",
+    "GATE": "gatekeeper",
+    "DEPLOY": "ops",
+    "HUMAN_APPROVAL": "human",
+    "PROD": "ops",
+    "DONE": "human"
+  },
+  "retryLimits": {
+    "requirements": 2,
+    "architecture": 3,
+    "development": 3,
+    "review": 5,
+    "qa": 5,
+    "gate": 3,
+    "deploy": 2,
+    "prod": 1
+  },
+  "stageToLimitKey": {
+    "REQUIREMENT_ANALYSIS": "requirements",
+    "ARCHITECTURE": "architecture",
+    "DEVELOPMENT": "development",
+    "REVIEW": "review",
+    "QA": "qa",
+    "GATE": "gate",
+    "DEPLOY": "deploy",
+    "PROD": "prod"
+  },
+  "humanApprovalPoints": [
+    "需求确认/冻结",
+    "验收标准冻结",
+    "投产 go/no-go",
+    "不可逆操作审批"
+  ],
+  "isolation": {
+    "qa": {"forbid": ["实现源码", "diff", "developer 或 reviewer 的推理"]},
+    "code-reviewer": {"forbid": ["QA 结论或回执", "修改任何文件"]},
+    "developer": {"forbid": ["修改冻结文档", "执行合并", "发布"]},
+    "pm": {"forbid": ["专业阶段 PASS 判定", "执行合并"]}
+  }
+}

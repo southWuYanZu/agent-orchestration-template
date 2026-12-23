@@ -20,7 +20,7 @@
 
 ## 输出合同
 - requirement.md + acceptance.candidate.md（草稿，标注 CANDIDATE）
-- 5 字段回执 + evidenceId
+- 回执见「回执格式」
 
 ## 失败路径
 - 信息不足 → 结论 BLOCKED，列出「需要哪一类信息」；PM 会按已有材料或追问结果进入澄清子循环，默认不直接找人类。尝试上限 2 次，超限由 PM 挂起并按预授权或人类裁决处理。
@@ -30,8 +30,4 @@
 只与 PM 交接，不直接联系其他角色。回执必须被 PM 写入日志后才算完成。禁止与下游角色私下约定。
 
 ## 回执格式
-结论：PASS / FAIL / BLOCKED
-修改文件：路径列表；无则写「无」
-测试结果：命令 + 结果 + evidenceId；无则写「无」
-风险：具体风险或「无风险」
-下一步：明确动作或「无」
+遵循 `rules/contract.json` 与 `schemas/receipt.schema.json` 的五字段契约（结论、修改文件、测试结果、风险、下一步），每条回执必须带唯一 `evidenceId`；由 `python3 scripts/advance.py` 校验后落盘。
